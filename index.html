@@ -4,6 +4,7 @@
 #weaponShop button{min-height:46px;font-size:16px;white-space:pre-line}
 #weaponShop button.selected{border-color:var(--sea);background:#24504d}
 #weaponShop .close-shop{background:#573044}
+#gtaOverlay{position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:linear-gradient(180deg,rgba(8,8,14,.78),rgba(8,8,14,.5) 48%,rgba(8,8,14,.84));pointer-events:none;text-align:center}#gtaOverlay[hidden]{display:none}#gtaOverlay .gta-title{font-family:Impact,'Arial Black',sans-serif;font-weight:1000;font-size:clamp(54px,15vw,112px);letter-spacing:.06em;line-height:1;color:#f3eee5;text-shadow:0 4px 0 #17151d,0 8px 22px #000;transform:scaleX(1.08)}#gtaOverlay.wasted .gta-title{color:#d9d6d1}#gtaOverlay.busted .gta-title{color:#f4d7dc}#gtaOverlay .gta-sub{font-size:clamp(12px,3vw,18px);letter-spacing:.22em;color:#fff;opacity:.9}#gtaOverlay .gta-track{width:min(260px,65vw);height:5px;background:#ffffff44;overflow:hidden}#gtaOverlay .gta-fill{height:100%;width:100%;background:#f3eee5;transform-origin:left center}
 </style></head><body>
 <title>Chase & Crash</title>
 <meta name="description" content="Chase &amp; Crash는 항구도시를 탐험하고 자동차를 몰며 경찰을 따돌리고 미션을 수행하는 픽셀 오픈월드 액션 게임입니다. PC와 모바일에서 플레이하세요."><meta property="og:title" content="Chase &amp; Crash"><meta property="og:description" content="항구도시 오픈월드 액션·드라이빙 게임. 지금 무료로 플레이하세요.">
@@ -67,6 +68,7 @@ body.touch #weaponSwap{display:block;position:absolute;z-index:45;right:calc(14p
   <div class="hud" id="obj"></div>
   <div class="hud" id="msg" hidden></div>
   <div class="hud" id="big" hidden></div>
+  <div id="gtaOverlay" hidden><div class="gta-title" id="gtaTitle">WASTED</div><div class="gta-sub" id="gtaSub">다시 도시로 돌아갑니다</div><div class="gta-track"><div class="gta-fill" id="gtaFill"></div></div></div>
   <canvas class="hud" id="mini" width="130" height="130"></canvas>
   <div id="touch">
     <div id="pad"><div id="knob"></div></div>
@@ -87,7 +89,7 @@ body.touch #weaponSwap{display:block;position:absolute;z-index:45;right:calc(14p
     <button class="big" id="start">게임 시작</button>
     <button id="reset" hidden>처음부터 다시</button>
   </div>
-  <div id="cheatPanel" style="position:fixed;z-index:60;left:10px;bottom:calc(12px + env(safe-area-inset-bottom));width:min(230px,58vw);padding:9px;background:rgba(20,15,38,.96);border:2px solid var(--sun);border-radius:8px;box-shadow:0 3px 12px #0008;pointer-events:auto"><div style="color:var(--sun);font-weight:bold;margin-bottom:5px">🔐 치트 코드</div><input id="cheatInput" type="text" autocomplete="off" placeholder="비밀번호 입력" aria-label="치트 비밀번호" style="box-sizing:border-box;width:100%;min-width:0;padding:8px;border:1px solid #aaa;border-radius:4px;background:#fff;color:#111"><button id="cheatButton" type="button" style="width:100%;margin-top:6px;padding:8px">치트 사용</button><div id="cheatReveal" hidden style="color:#ffd36a;font-size:12px;margin-top:5px;overflow-wrap:anywhere">해금 비밀번호: CRASH-ALL-STORIES-2026</div></div><div id="weaponShop" hidden><h2>총포상 무기 진열대</h2><div class="weapon-list" id="weaponList"></div><button class="close-shop" id="weaponShopClose">닫기</button></div>
+  <div id="cheatPanel" style="position:fixed;z-index:60;left:10px;bottom:calc(12px + env(safe-area-inset-bottom));width:min(230px,58vw);padding:9px;background:rgba(20,15,38,.96);border:2px solid var(--sun);border-radius:8px;box-shadow:0 3px 12px #0008;pointer-events:auto"><div style="color:var(--sun);font-weight:bold;margin-bottom:5px">🔐 치트 코드</div><input id="cheatInput" type="text" autocomplete="off" placeholder="비밀번호 입력" aria-label="치트 비밀번호" style="box-sizing:border-box;width:100%;min-width:0;padding:8px;border:1px solid #aaa;border-radius:4px;background:#fff;color:#111"><button id="cheatButton" type="button" style="width:100%;margin-top:6px;padding:8px">치트 사용</button><button id="godModeButton" type="button" style="width:100%;margin-top:6px;padding:8px">신 모드: OFF</button><div id="cheatReveal" hidden style="color:#ffd36a;font-size:12px;margin-top:5px;overflow-wrap:anywhere">해금 비밀번호: CRASH-ALL-STORIES-2026</div></div><div id="weaponShop" hidden><h2>총포상 무기 진열대</h2><div class="weapon-list" id="weaponList"></div><button class="close-shop" id="weaponShopClose">닫기</button></div>
   <div class="screen" id="mapscr" hidden><canvas id="full"></canvas><div>지도를 터치하거나 클릭하면 목적지를 표시합니다 · 분홍 M 미션 · 초록 S 도색소 · 빨강 H 병원 · 파랑 P 경찰서 · G 총포상 · B 은행 · A 은신처</div><button id="clearpin">목적지 지우기</button><button id="mapclose">지도 닫기</button></div>
 </div>
 
@@ -449,7 +451,7 @@ const player={x:PLACE.home.x,y:PLACE.home.y,a:Math.PI/2,hp:100,car:null,fr:0,cd:
 const WEAPONS={pistol:{name:'권총',price:0,damage:20,rate:.24,range:230,ammo:36},smg:{name:'기관단총',price:650,damage:12,rate:.105,range:210,ammo:90},shotgun:{name:'산탄총',price:1250,damage:38,rate:.62,range:145,ammo:24},rifle:{name:'소총',price:2600,damage:26,rate:.17,range:340,ammo:60}};
 if(!save.ownedWeapons)save.ownedWeapons=['pistol'];
 let cars=[],peds=[],cops=[],bullets=[],parts=[],pickups=[],floats=[];
-let heat=0,stars=0,hidden=0,clock=17.6,shake=0,paused=true,started=false,time=0,busted=0,dead=0,spawnT=0,sprayCd=0,godMode=false;
+let heat=0,stars=0,hidden=0,clock=17.6,shake=0,paused=true,started=false,time=0,busted=0,dead=0,spawnT=0,sprayCd=0,godMode=false,gtaT=0;
 const cam={x:0,y:0};
 let VW=400,VH=240,scale=2;
 
@@ -532,6 +534,7 @@ function audioTick(dt){
 let msgT=0,bigT=0;
 function say(t,s=4){$('msg').textContent=t;$('msg').hidden=false;msgT=s}
 function big(t,s=2.5){$('big').textContent=t;$('big').hidden=false;bigT=s}
+function showGTA(kind){gtaT=3.2;$('gtaTitle').textContent=kind;$('gtaSub').textContent=kind==='WASTED'?'의식을 잃었습니다 · 도시로 돌아가는 중':'경찰에게 붙잡혔습니다 · 다시 도시로 이동';$('gtaOverlay').className=kind.toLowerCase();$('gtaOverlay').hidden=false;$('gtaFill').style.transform='scaleX(1)'}
 function money(n,x=player.x,y=player.y){save.money=Math.max(0,save.money+n);floats.push({x,y,t:1.2,s:(n<0?'-$':'+$')+Math.abs(n),c:n<0?'#ff5a4f':'#35d0c4'});persist();if(n>0){tone(880,.08);tone(1320,.12,'square',.1,0,.08)}}
 function crime(v){const before=Math.floor(heat);heat=Math.min(5.9,heat+v);hidden=0;if(Math.floor(heat)>before)tone(520,.25,'square',.1,300)}
 
@@ -618,7 +621,7 @@ function explode(c){
   if(player.car===c){player.car=null;player.x=c.x;player.y=c.y;hurt(70)}else if(dist(player,c)<50)hurt(45);
   const i=cars.indexOf(c);if(i>=0)cars.splice(i,1);
   if(c.cop)crime(.8)}
-function hurt(n){if(dead||busted||godMode)return;player.hp-=n;player.hurt=.25;if(player.hp<=0){player.hp=0;dead=3;big('WASTED',3);if(player.car){player.car.driver=null;player.car=null}tone(220,.9,'sawtooth',.15,-170)}}
+function hurt(n){if(dead||busted||godMode)return;player.hp-=n;player.hurt=.25;if(player.hp<=0){player.hp=0;dead=3.2;showGTA('WASTED');if(player.car){player.car.driver=null;player.car=null}tone(220,.9,'sawtooth',.15,-170)}}
 function knock(p,from,byPlayer){
   if(p.down>0)return;p.down=7;p.a=Math.atan2(p.y-from.y,p.x-from.x);
   p.x+=Math.cos(p.a)*8;p.y+=Math.sin(p.a)*8;tone(140,.15,'square',.1,-60);
@@ -872,20 +875,21 @@ function updatePolice(dt){
   // 차 안/밖에서 경찰차에 붙잡힘
   if(stars>0&&!player.car&&cars.some(c=>c.driver==='cop'&&dist(c,player)<22&&Math.hypot(c.vx,c.vy)<30))grab=true;
   player.grab=grab?(player.grab||0)+dt:0;
-  if(player.grab>1&&!busted&&!dead&&!godMode){busted=3;big('BUSTED',3);if(player.car){player.car.driver=null;player.car=null}tone(300,.6,'square',.15,-200)}}
+  if(player.grab>1&&!busted&&!dead&&!godMode){busted=3.2;showGTA('BUSTED');if(player.car){player.car.driver=null;player.car=null}tone(300,.6,'square',.15,-200)}}
 function respawn(where,fee,text){
   room=null;
-  const n=Math.min(save.money,fee+Math.round(save.money*.1));
-  Object.assign(player,{x:PLACE[where].x,y:PLACE[where].y,hp:100,car:null,grab:0});
+  const n=where==='hosp'?0:Math.min(save.money,fee+Math.round(save.money*.1));
+  Object.assign(player,{x:PLACE.home.x,y:PLACE.home.y,hp:100,car:null,grab:0});
   if(where==='police'){player.ammo=0;player.gun=false}
-  heat=0;stars=0;cops=[];for(const c of cars)if(c.driver==='cop'){c.driver='ai';c.lost=true}
+  heat=0;stars=0;hidden=0;cops=[];for(const c of cars)if(c.driver==='cop'){c.driver='ai';c.lost=true;c.flash=false}
   if(M)endMission(where==='police'?'붙잡혔다':'쓰러졌다');
-  if(n)money(-n);say(text,4)}
+  if(n)money(-n);$('gtaOverlay').hidden=true;gtaT=0;say(text,4)}
 function pickupFloats(dt){for(const f of floats)f.t-=dt;floats=floats.filter(f=>f.t>0)}
 function update(dt){
   time+=dt;clock=(clock+dt/40)%24;sprayCd-=dt;
-  if(dead>0){dead-=dt;if(dead<=0){dead=0;respawn('hosp',100,'WASTED · 다시 도시로 돌아왔다.')}}
-  else if(busted>0){busted-=dt;if(busted<=0){busted=0;respawn('police',150,'BUSTED · 경찰에게서 풀려났다.')}}
+  if(gtaT>0){gtaT=Math.max(0,gtaT-dt);$('gtaFill').style.transform=`scaleX(${gtaT/3.2})`;if(gtaT===0)$('gtaOverlay').hidden=true}
+  if(dead>0){dead-=dt;if(dead<=0){dead=0;respawn('hosp',0,'WASTED · 도시에서 다시 시작한다.')}}
+  else if(busted>0){busted-=dt;if(busted<=0){busted=0;respawn('police',0,'BUSTED · 도시에서 다시 시작한다.')}}
   if(!dead&&!busted)updatePlayer(dt);
   if(room){stars=Math.floor(heat);missionTick(dt);pickupFloats(dt);press.clear();return}
   updateCars(dt);updatePeds(dt);updatePolice(dt);missionTick(dt);
@@ -1339,7 +1343,8 @@ function hud(){
 
 initWorld();nextOffer();resize();
 if(save.cheatsUnlocked)$('cheatReveal').hidden=false;
-$('cheatButton').addEventListener('click',()=>{const code=$('cheatInput').value.trim();if(code!=='CRASH-ALL-STORIES-2026'){say('비밀번호가 틀렸습니다.',2);return}const choice=prompt('치트 선택:\n1 = 돈 $50,000\n2 = 모든 총기 및 탄약\n3 = 체력·허기·스태미나·집중력 회복\n4 = 수배 해제\n5 = 모두 적용\n6 = 신 모드 켜기/끄기');if(choice==='1'||choice==='5')money(50000);if(choice==='2'||choice==='5'){save.ownedWeapons=Object.keys(WEAPONS);player.weapon='rifle';player.gun=true;player.ammo=240;persist()}if(choice==='3'||choice==='5'){player.hp=100;player.hunger=100;player.stamina=100;player.focus=100}if(choice==='4'||choice==='5'){heat=0;stars=0;hidden=0;cops=[];for(const c of cars)if(c.driver==='cop'){c.driver='ai';c.lost=true;c.flash=false}}if(choice==='6'){godMode=!godMode;say(godMode?'신 모드 ON · 피해와 체포에 면역':'신 모드 OFF',3);return}say('치트가 적용됐습니다!',2.5)});
+$('godModeButton').addEventListener('click',()=>{godMode=!godMode;$('godModeButton').textContent='신 모드: '+(godMode?'ON':'OFF');say(godMode?'신 모드 활성화 · 피해와 체포에 면역':'신 모드 비활성화',3)});
+$('cheatButton').addEventListener('click',()=>{const code=$('cheatInput').value.trim();if(code!=='CRASH-ALL-STORIES-2026'){say('비밀번호가 틀렸습니다.',2);return}const choice=prompt('치트 선택:\n1 = 돈 $50,000\n2 = 모든 총기 및 탄약\n3 = 체력·허기·스태미나·집중력 회복\n4 = 수배 해제\n5 = 모두 적용\n6 = 신 모드 켜기/끄기');if(choice==='1'||choice==='5')money(50000);if(choice==='2'||choice==='5'){save.ownedWeapons=Object.keys(WEAPONS);player.weapon='rifle';player.gun=true;player.ammo=240;persist()}if(choice==='3'||choice==='5'){player.hp=100;player.hunger=100;player.stamina=100;player.focus=100}if(choice==='4'||choice==='5'){heat=0;stars=0;hidden=0;cops=[];for(const c of cars)if(c.driver==='cop'){c.driver='ai';c.lost=true;c.flash=false}}if(choice==='6'){godMode=!godMode;$('godModeButton').textContent='신 모드: '+(godMode?'ON':'OFF');say(godMode?'신 모드 ON · 피해와 체포에 면역':'신 모드 OFF',3);return}say('치트가 적용됐습니다!',2.5)});
  $('weaponSwap').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();cycleOwnedWeapon()});
 let last=performance.now(),mt=0;
 function frame(now){
