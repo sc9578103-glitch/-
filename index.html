@@ -929,6 +929,7 @@ function buy(cost,fn){if(save.money<cost){say(`돈이 모자란다 ($${cost})`,2
 function openWeaponShop(){
   const panel=$("weaponShop"),list=$("weaponList");
   list.innerHTML="";
+  {const btn=document.createElement("button");btn.textContent="맨주먹\\n무료";btn.className=!player.gun?"selected":"";btn.addEventListener("click",()=>{equipWeapon("fist");for(const b of list.children)b.classList.remove("selected");btn.classList.add("selected")});list.appendChild(btn)}
   for(const [id,w] of Object.entries(WEAPONS)){
     const owned=(save.ownedWeapons||[]).includes(id),btn=document.createElement("button");
     btn.textContent=w.name+"\n"+(owned?"보유 중": "$"+w.price);
@@ -1144,7 +1145,14 @@ function draw(){
   if(!player.car&&!dead)list.push([player.y+.1,()=>{const x=X(player.x),y=Y(player.y);shadow(x,y,5,2.5);
     if(player.hurt>0&&(time*20|0)%2)return;blit(personSprite(HERO,player.a,player.fr|0),x,y);
     const dx=Math.cos(player.a),dy=Math.sin(player.a)*K;
-    if(armed()){g.fillStyle='#140f26';for(let i=4;i<9;i++)g.fillRect(x+dx*i-1|0,y-7+dy*i|0,2,2)}
+    if(armed()){g.save();g.translate(x+dx*7,y-5+dy*7);g.rotate(Math.atan2(dy,dx));
+      const dark='#140f26',metal='#b9c4d0',wood='#8b5738';g.fillStyle=dark;
+      if(player.weapon==='pistol'){g.fillRect(0,-2,10,4);g.fillRect(2,1,3,5);g.fillStyle=metal;g.fillRect(2,-1,7,2)}
+      else if(player.weapon==='smg'){g.fillRect(-2,-3,17,6);g.fillRect(3,2,4,5);g.fillRect(11,-5,4,2);g.fillStyle=metal;g.fillRect(1,-2,12,2)}
+      else if(player.weapon==='shotgun'){g.fillRect(-5,-2,23,4);g.fillRect(-7,-3,7,6);g.fillRect(7,2,4,5);g.fillStyle=wood;g.fillRect(-8,-2,6,4);g.fillStyle=metal;g.fillRect(1,-1,16,2)}
+      else if(player.weapon==='rifle'){g.fillRect(-5,-3,22,6);g.fillRect(5,2,4,7);g.fillRect(10,-5,5,2);g.fillStyle=wood;g.fillRect(-8,-2,6,4);g.fillStyle=metal;g.fillRect(1,-1,17,2);g.fillRect(12,-5,3,2)}
+      g.restore()}
+    else{g.fillStyle='#140f26';g.fillRect(x+dx*7-2|0,y-6+dy*7|0,5,5);g.fillStyle=HERO.skin||'#e8b18c';g.fillRect(x+dx*8-1|0,y-5+dy*8|0,3,3)}
     if(player.punch>0){g.fillStyle='#fff1dc';g.fillRect(x+dx*10-2|0,y-8+dy*10-2|0,4,4)}}]);
   list.sort((a,b)=>a[0]-b[0]);for(const e of list)e[1]();
   for(const p of parts){g.fillStyle=p.c;g.fillRect(X(p.x)|0,Y(p.y)-p.z|0,p.s,p.s)}
@@ -1205,11 +1213,12 @@ function drawMini(){
 function drawFull(){const f=$('full');f.width=mapImg.width;f.height=mapImg.height;const m=f.getContext('2d');m.drawImage(mapImg,0,0);marks(m,MS,0,0)}
 
 // ── 생존·무기·NPC 부위별 반응 시스템 ──
-function cycleOwnedWeapon(){const owned=(save.ownedWeapons||['pistol']).filter(id=>WEAPONS[id]);if(!owned.length){say('보유한 무기가 없다.',1.5);return}const i=owned.indexOf(player.weapon);const next=owned[(i+1+owned.length)%owned.length];equipWeapon(next);say(WEAPONS[next].name+' 장착 · '+(owned.indexOf(next)+1)+'/'+owned.length,1.2)}
+function cycleOwnedWeapon(){const owned=['fist',...(save.ownedWeapons||['pistol']).filter(id=>WEAPONS[id])];const i=owned.indexOf(player.gun?player.weapon:'fist');const next=owned[(i+1+owned.length)%owned.length];equipWeapon(next);say((next==='fist'?'맨주먹':WEAPONS[next].name)+' 장착 · '+(owned.indexOf(next)+1)+'/'+owned.length,1.2)}
 function equipWeapon(id){
+  if(id==='fist'){player.gun=false;player.punch=0;say('맨주먹 장착',1.5);return}
   if(!WEAPONS[id])return;
   if(!(save.ownedWeapons||['pistol']).includes(id)){say('아직 구매하지 않은 무기다.',1.6);return}
-  player.weapon=id;player.gun=true;player.ammo=Math.max(player.ammo,WEAPONS[id].ammo);say(WEAPONS[id].name+' 장착 · 숫자키 1~4로 전환',1.8);
+  player.weapon=id;player.gun=true;player.ammo=Math.max(player.ammo,WEAPONS[id].ammo);say(WEAPONS[id].name+' 장착',1.8);
 }
 function buyWeapon(id){const w=WEAPONS[id];if(!w)return;if((save.ownedWeapons||[]).includes(id)){equipWeapon(id);return}buy(w.price,()=>{save.ownedWeapons.push(id);persist();player.ammo=Math.max(player.ammo,w.ammo);equipWeapon(id);say(w.name+' 구매 완료!',1.8)})}
 function hitNpcPart(p,b,from,damage){
