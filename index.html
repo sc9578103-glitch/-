@@ -1316,7 +1316,7 @@ updatePlayer=function(dt){
   player.hunger=Math.max(0,player.hunger-dt*.075);
   if(sprint&&player.stamina>0)player.stamina=Math.max(0,player.stamina-dt*18);else player.stamina=Math.min(100,player.stamina+dt*(player.hunger<15?5:12));
   player.focus=clamp(player.focus+dt*(sprint?-4.5:(moving?1.0:3.2))-(player.hunger<15?2.5:0)*dt,0,100);
-  if(player.hunger<=0){player.hp=Math.max(1,player.hp-dt*.65);player.focus=Math.max(0,player.focus-dt*3)}
+  if(player.hunger<=0){if(!godMode)player.hp=Math.max(1,player.hp-dt*.65);player.focus=Math.max(0,player.focus-dt*3)}
   if(player.stamina<=0&&sprint){keys.ShiftLeft=false;keys.ShiftRight=false;keys.Space=false}
   for(const [code,id] of [['Digit1','pistol'],['Digit2','smg'],['Digit3','shotgun'],['Digit4','rifle']])if(press.has(code)){if((save.ownedWeapons||[]).includes(id)){player.weapon=id;player.gun=true;say(WEAPONS[id].name+' 장착',1.2)}else say('총포상에서 먼저 구매해야 한다',1.4)}
   oldUpdatePlayerSurvival(dt);
