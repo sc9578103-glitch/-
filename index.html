@@ -54,6 +54,8 @@ body.touch #obj{top:calc(196px + var(--st));font-size:15px}
 #pad{position:absolute;left:calc(18px + var(--sl));bottom:calc(220px + var(--sb));width:124px;height:124px;border-radius:50%;background:rgba(20,15,38,.45);border:2px solid var(--paper);touch-action:none}
 #knob{position:absolute;left:37px;top:37px;width:46px;height:46px;border-radius:50%;background:var(--pink);pointer-events:none}
 #btns{position:absolute;right:calc(14px + var(--sr));bottom:calc(22px + var(--sb));display:grid;grid-template-columns:64px 64px;gap:10px}
+#weaponSwap{display:none}
+body.touch #weaponSwap{display:block;position:absolute;z-index:45;right:calc(14px + var(--sr));bottom:calc(170px + var(--sb));min-width:138px;height:44px;padding:0 12px;border:2px solid var(--sun);border-radius:10px;background:var(--pink);color:#fff1dc;font:16px var(--ko);box-shadow:3px 3px 0 var(--ink);touch-action:manipulation}
 #btns button{height:64px;padding:0;font-size:13px;line-height:1.2;border-radius:50%;touch-action:none}
 </style>
 
@@ -68,7 +70,7 @@ body.touch #obj{top:calc(196px + var(--st));font-size:15px}
   <canvas class="hud" id="mini" width="130" height="130"></canvas>
   <div id="touch">
     <div id="pad"><div id="knob"></div></div>
-    <div id="btns"><button data-k="KeyQ">무기<br>교체</button><button data-k="KeyF">행동</button><button data-k="Space">브레이크<br>달리기</button><button data-k="KeyJ">공격</button></div>
+    <button id="weaponSwap" type="button">무기 교체</button><div id="btns"><button data-k="KeyQ">무기<br>교체</button><button data-k="KeyF">행동</button><button data-k="Space">브레이크<br>달리기</button><button data-k="KeyJ">공격</button></div>
   </div>
   <div class="screen" id="title">
     <div class="sub">CHASE &amp; CRASH</div>
@@ -1259,6 +1261,7 @@ function hud(){
 initWorld();nextOffer();resize();
 if(save.cheatsUnlocked)$('cheatReveal').hidden=false;
 $('cheatButton').addEventListener('click',()=>{const code=$('cheatInput').value.trim();if(code!=='CRASH-ALL-STORIES-2026'){say('비밀번호가 틀렸습니다.',2);return}const choice=prompt('치트 선택:\n1 = 돈 $50,000\n2 = 모든 총기 및 탄약\n3 = 체력·허기·스태미나·집중력 회복\n4 = 수배 해제\n5 = 모두 적용');if(choice==='1'||choice==='5')money(50000);if(choice==='2'||choice==='5'){save.ownedWeapons=Object.keys(WEAPONS);player.weapon='rifle';player.gun=true;player.ammo=240;persist()}if(choice==='3'||choice==='5'){player.hp=100;player.hunger=100;player.stamina=100;player.focus=100}if(choice==='4'||choice==='5'){heat=0;stars=0;hidden=0;cops=[];for(const c of cars)if(c.driver==='cop'){c.driver='ai';c.lost=true;c.flash=false}}say('치트가 적용됐습니다!',2.5)});
+ $('weaponSwap').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();cycleOwnedWeapon()});
 let last=performance.now(),mt=0;
 function frame(now){
   const dt=Math.min(.033,(now-last)/1000);last=now;
