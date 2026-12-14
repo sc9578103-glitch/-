@@ -449,7 +449,7 @@ const player={x:PLACE.home.x,y:PLACE.home.y,a:Math.PI/2,hp:100,car:null,fr:0,cd:
 const WEAPONS={pistol:{name:'권총',price:0,damage:20,rate:.24,range:230,ammo:36},smg:{name:'기관단총',price:650,damage:12,rate:.105,range:210,ammo:90},shotgun:{name:'산탄총',price:1250,damage:38,rate:.62,range:145,ammo:24},rifle:{name:'소총',price:2600,damage:26,rate:.17,range:340,ammo:60}};
 if(!save.ownedWeapons)save.ownedWeapons=['pistol'];
 let cars=[],peds=[],cops=[],bullets=[],parts=[],pickups=[],floats=[];
-let heat=0,stars=0,hidden=0,clock=17.6,shake=0,paused=true,started=false,time=0,busted=0,dead=0,spawnT=0,sprayCd=0;
+let heat=0,stars=0,hidden=0,clock=17.6,shake=0,paused=true,started=false,time=0,busted=0,dead=0,spawnT=0,sprayCd=0,godMode=false;
 const cam={x:0,y:0};
 let VW=400,VH=240,scale=2;
 
@@ -618,7 +618,7 @@ function explode(c){
   if(player.car===c){player.car=null;player.x=c.x;player.y=c.y;hurt(70)}else if(dist(player,c)<50)hurt(45);
   const i=cars.indexOf(c);if(i>=0)cars.splice(i,1);
   if(c.cop)crime(.8)}
-function hurt(n){if(dead||busted)return;player.hp-=n;player.hurt=.25;if(player.hp<=0){player.hp=0;dead=3;big('병원행',3);if(player.car){player.car.driver=null;player.car=null}tone(220,.9,'sawtooth',.15,-170)}}
+function hurt(n){if(dead||busted||godMode)return;player.hp-=n;player.hurt=.25;if(player.hp<=0){player.hp=0;dead=3;big('WASTED',3);if(player.car){player.car.driver=null;player.car=null}tone(220,.9,'sawtooth',.15,-170)}}
 function knock(p,from,byPlayer){
   if(p.down>0)return;p.down=7;p.a=Math.atan2(p.y-from.y,p.x-from.x);
   p.x+=Math.cos(p.a)*8;p.y+=Math.sin(p.a)*8;tone(140,.15,'square',.1,-60);
@@ -872,7 +872,7 @@ function updatePolice(dt){
   // 차 안/밖에서 경찰차에 붙잡힘
   if(stars>0&&!player.car&&cars.some(c=>c.driver==='cop'&&dist(c,player)<22&&Math.hypot(c.vx,c.vy)<30))grab=true;
   player.grab=grab?(player.grab||0)+dt:0;
-  if(player.grab>1&&!busted&&!dead){busted=3;big('체포!',3);if(player.car){player.car.driver=null;player.car=null}tone(300,.6,'square',.15,-200)}}
+  if(player.grab>1&&!busted&&!dead&&!godMode){busted=3;big('BUSTED',3);if(player.car){player.car.driver=null;player.car=null}tone(300,.6,'square',.15,-200)}}
 function respawn(where,fee,text){
   room=null;
   const n=Math.min(save.money,fee+Math.round(save.money*.1));
@@ -884,8 +884,8 @@ function respawn(where,fee,text){
 function pickupFloats(dt){for(const f of floats)f.t-=dt;floats=floats.filter(f=>f.t>0)}
 function update(dt){
   time+=dt;clock=(clock+dt/40)%24;sprayCd-=dt;
-  if(dead>0){dead-=dt;if(dead<=0){dead=0;respawn('hosp',100,'치료비를 내고 병원에서 나왔다.')}}
-  else if(busted>0){busted-=dt;if(busted<=0){busted=0;respawn('police',150,'보석금을 내고 풀려났다.')}}
+  if(dead>0){dead-=dt;if(dead<=0){dead=0;respawn('hosp',100,'WASTED · 다시 도시로 돌아왔다.')}}
+  else if(busted>0){busted-=dt;if(busted<=0){busted=0;respawn('police',150,'BUSTED · 경찰에게서 풀려났다.')}}
   if(!dead&&!busted)updatePlayer(dt);
   if(room){stars=Math.floor(heat);missionTick(dt);pickupFloats(dt);press.clear();return}
   updateCars(dt);updatePeds(dt);updatePolice(dt);missionTick(dt);
@@ -989,7 +989,7 @@ function enterRoom(b){
   const seen=stars>0&&(cars.some(c=>c.driver==='cop'&&dist(c,player)<300&&sight(c,player))||cops.some(c=>dist(c,player)<220&&sight(c,player)));
   room=makeRoom(b);room.seen=seen;tone(420,.1,'triangle',.15,120);
   for(const n of room.npcs)if(n.role==='resident'&&!armed())speak(n,pick(['누구세요?!','남의 집에 왜 들어와요!']),3);
-  if(room.kind==='police'&&stars>0){busted=2;big('체포!',2)}}
+  if(room.kind==='police'&&stars>0&&!godMode){busted=2;big('BUSTED',2)}}
 function leaveRoom(){if(!room)return;$("weaponShop").hidden=true;const d=room.b.door;player.x=d.x;player.y=d.y+10;player.a=Math.PI/2;room=null;tone(320,.1,'triangle',.15,-100)}
 function roomAction(){
   if(room.py>room.h-24&&Math.abs(room.px-room.w/2)<22)return{label:'F 나가기',run:leaveRoom};
@@ -1038,7 +1038,7 @@ function updateRoom(dt){
       else if(dist(me,b)<6){b.t=0;hurt(8)}}}
   r.bullets=r.bullets.filter(b=>b.t>0);
   player.grab=grab?(player.grab||0)+dt:0;
-  if(player.grab>1&&!busted&&!dead){busted=2.5;big('체포!',2.5);tone(300,.6,'square',.15,-200)}}
+  if(player.grab>1&&!busted&&!dead&&!godMode){busted=2.5;big('BUSTED',2.5);tone(300,.6,'square',.15,-200)}}
 function bubble(text,x,y){
   g.font="10px 'Do Hyeon',sans-serif";g.textAlign='center';g.textBaseline='middle';const w=Math.ceil(g.measureText(text).width)+8;
   x=Math.round(clamp(x,w/2+2,VW-w/2-2));y=Math.round(y);
@@ -1339,7 +1339,7 @@ function hud(){
 
 initWorld();nextOffer();resize();
 if(save.cheatsUnlocked)$('cheatReveal').hidden=false;
-$('cheatButton').addEventListener('click',()=>{const code=$('cheatInput').value.trim();if(code!=='CRASH-ALL-STORIES-2026'){say('비밀번호가 틀렸습니다.',2);return}const choice=prompt('치트 선택:\n1 = 돈 $50,000\n2 = 모든 총기 및 탄약\n3 = 체력·허기·스태미나·집중력 회복\n4 = 수배 해제\n5 = 모두 적용');if(choice==='1'||choice==='5')money(50000);if(choice==='2'||choice==='5'){save.ownedWeapons=Object.keys(WEAPONS);player.weapon='rifle';player.gun=true;player.ammo=240;persist()}if(choice==='3'||choice==='5'){player.hp=100;player.hunger=100;player.stamina=100;player.focus=100}if(choice==='4'||choice==='5'){heat=0;stars=0;hidden=0;cops=[];for(const c of cars)if(c.driver==='cop'){c.driver='ai';c.lost=true;c.flash=false}}say('치트가 적용됐습니다!',2.5)});
+$('cheatButton').addEventListener('click',()=>{const code=$('cheatInput').value.trim();if(code!=='CRASH-ALL-STORIES-2026'){say('비밀번호가 틀렸습니다.',2);return}const choice=prompt('치트 선택:\n1 = 돈 $50,000\n2 = 모든 총기 및 탄약\n3 = 체력·허기·스태미나·집중력 회복\n4 = 수배 해제\n5 = 모두 적용\n6 = 신 모드 켜기/끄기');if(choice==='1'||choice==='5')money(50000);if(choice==='2'||choice==='5'){save.ownedWeapons=Object.keys(WEAPONS);player.weapon='rifle';player.gun=true;player.ammo=240;persist()}if(choice==='3'||choice==='5'){player.hp=100;player.hunger=100;player.stamina=100;player.focus=100}if(choice==='4'||choice==='5'){heat=0;stars=0;hidden=0;cops=[];for(const c of cars)if(c.driver==='cop'){c.driver='ai';c.lost=true;c.flash=false}}if(choice==='6'){godMode=!godMode;say(godMode?'신 모드 ON · 피해와 체포에 면역':'신 모드 OFF',3);return}say('치트가 적용됐습니다!',2.5)});
  $('weaponSwap').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();cycleOwnedWeapon()});
 let last=performance.now(),mt=0;
 function frame(now){
