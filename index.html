@@ -28,6 +28,7 @@ body{background:var(--ink);color:var(--paper);font-family:var(--ko);overflow:hid
 #right{right:calc(10px + var(--sr));top:calc(10px + var(--st));text-align:right}
 #stars{font-size:24px;color:var(--sun);letter-spacing:2px;line-height:1}
 #stars.blink{animation:blink .4s steps(2) infinite}
+#policeInfo{font-size:12px;line-height:1.35;max-width:220px;color:#fff1dc;opacity:.95;margin-top:3px}
 @keyframes blink{50%{opacity:.25}}
 #clock{font-family:var(--px);font-size:14px}
 #obj{left:50%;top:calc(92px + var(--st));transform:translateX(-50%);width:min(92%,520px);text-align:center;font-size:17px}
@@ -59,7 +60,7 @@ body.touch #obj{top:calc(196px + var(--st));font-size:15px}
 <div id="wrap">
   <canvas id="game" aria-label="Chase &amp; Crash game screen"></canvas>
   <div class="hud" id="stat"><div id="money">$0</div><div class="bar"><i id="hp"></i></div><div class="survival"><span>허기</span><div class="bar"><i id="hunger"></i></div><span>체력</span><div class="bar"><i id="stamina"></i></div><span>집중</span><div class="bar"><i id="focus"></i></div></div><div class="bar" id="carbar" hidden><i id="chp"></i></div><div id="ammo"></div></div>
-  <div class="hud" id="right"><div id="stars"></div><div id="clock"></div></div>
+  <div class="hud" id="right"><div id="stars"></div><div id="policeInfo">경찰 정보: 없음</div><div id="clock"></div></div>
   <div id="tools"><button id="bmap">지도</button><button id="bsnd">소리 켬</button><button id="bpause">도움말</button></div>
   <div class="hud" id="obj"></div>
   <div class="hud" id="msg" hidden></div>
@@ -207,7 +208,7 @@ const WALLS=[['#e8857a','#b85a63'],['#f2c27b','#c48a58'],['#7fc4bd','#4f8d92'],[
 const KIND={MART:'mart',GUNS:'gun',CAFE:'food',DINER:'food',PIZZA:'food',RAMEN:'food',CLUB:'club',BAR:'club',BANK:'bank',WEAR:'clothes',HOTEL:'hotel',GYM:'gym',MEDIC:'hosp',POLICE:'police',GARAGE:'garage',SPRAY:'garage','24H':'mart',SURF:'clothes'};
 function finish(b,c,w,H){
   const x=w/2-7|0;
-  if(!b.noDoor){const f=(a,bb,ww,hh,col)=>{c.fillStyle=col;c.fillRect(a,bb,ww,hh)};
+  {const f=(a,bb,ww,hh,col)=>{c.fillStyle=col;c.fillRect(a,bb,ww,hh)};
     f(x-1,H-18,16,18,'#fff1dc');f(x,H-17,14,17,'#3a2350');f(x+2,H-15,4,9,'#7fd6e8');f(x+8,H-15,4,9,'#7fd6e8');f(x+6,H-8,2,2,'#ffd23e');
     b.door={x:b.x0+x+7,y:b.y1+7};R(b.door.x-8,b.y1,16,8,'#ff4f9a')}
   buildings.push(b);addSolid(b);return b}
@@ -446,7 +447,7 @@ const player={x:PLACE.home.x,y:PLACE.home.y,a:Math.PI/2,hp:100,car:null,fr:0,cd:
 const WEAPONS={pistol:{name:'권총',price:0,damage:20,rate:.24,range:230,ammo:36},smg:{name:'기관단총',price:650,damage:12,rate:.105,range:210,ammo:90},shotgun:{name:'산탄총',price:1250,damage:38,rate:.62,range:145,ammo:24},rifle:{name:'소총',price:2600,damage:26,rate:.17,range:340,ammo:60}};
 if(!save.ownedWeapons)save.ownedWeapons=['pistol'];
 let cars=[],peds=[],cops=[],bullets=[],parts=[],pickups=[],floats=[];
-let heat=0,stars=0,hidden=0,clock=17.6,shake=0,paused=true,started=false,time=0,busted=0,dead=0,spawnT=0,sprayCd=0;
+let heat=0,stars=0,hidden=0,clock=17.6,shake=0,paused=true,started=false,time=0,busted=0,dead=0,spawnT=0,sprayCd=0,policeCloak=0;
 const cam={x:0,y:0};
 let VW=400,VH=240,scale=2;
 
@@ -530,7 +531,7 @@ let msgT=0,bigT=0;
 function say(t,s=4){$('msg').textContent=t;$('msg').hidden=false;msgT=s}
 function big(t,s=2.5){$('big').textContent=t;$('big').hidden=false;bigT=s}
 function money(n,x=player.x,y=player.y){save.money=Math.max(0,save.money+n);floats.push({x,y,t:1.2,s:(n<0?'-$':'+$')+Math.abs(n),c:n<0?'#ff5a4f':'#35d0c4'});persist();if(n>0){tone(880,.08);tone(1320,.12,'square',.1,0,.08)}}
-function crime(v){const before=Math.floor(heat);heat=Math.min(5.9,heat+v);hidden=0;if(Math.floor(heat)>before)tone(520,.25,'square',.1,300)}
+function crime(v){policeCloak=0;const before=Math.floor(heat);heat=Math.min(5.9,heat+v);hidden=0;if(Math.floor(heat)>before)tone(520,.25,'square',.1,300)}
 
 /* ───── 미션 ───── */
 let M=null;
@@ -840,13 +841,14 @@ function updatePeds(dt){
     walk(p,Math.atan2(p.goal.y-p.y,p.goal.x-p.x),p.sp,dt)}
   peds=peds.filter(p=>!p.gone&&dist(p,player)<900)}
 function updatePolice(dt){
+  policeCloak=Math.max(0,policeCloak-dt);
   stars=Math.floor(heat);
   chaseT-=dt;if(stars>0&&chaseT<=0){chaseT=.6;buildChase()}
   const chase=cars.filter(c=>c.driver==='cop');
   if(stars>0){
     spawnT-=dt;
     if(chase.length<stars&&spawnT<=0){const c=spawnOnRoad('police','cop',null,320,620);if(c){c.cop=true;spawnT=2.5}}
-    const seen=chase.some(c=>dist(c,player)<380&&sight(c,player))||cops.some(c=>dist(c,player)<250&&sight(c,player));
+    const seen=policeCloak<=0&&(chase.some(c=>dist(c,player)<380&&sight(c,player))||cops.some(c=>dist(c,player)<250&&sight(c,player)));
     hidden=seen?0:hidden+dt;
     if(hidden>8){heat=0;stars=0;hidden=0;say('경찰을 따돌렸다',2.5);tone(660,.1);tone(990,.2,'square',.1,0,.1)}
     for(const c of chase){
@@ -946,7 +948,11 @@ function makeRoom(b){
   const counter=(x,col,role='clerk',look)=>{npc(x,30,role,look);box(x-38,40,76,14,13,col,'counter')};
   const k=b.kind;
   if(k==='mart'){counter(60,'#35a6b5');for(const x of [130,185])box(x,48,26,70,20,'#e9dcc3','goods');box(20,100,60,18,16,'#e9dcc3','goods');
-    spot(60,66,'F 간식 $20 (체력 +35)',()=>buy(20,()=>{player.hp=Math.min(100,player.hp+15);player.hunger=100;player.focus=Math.min(100,player.focus+8);say('간식을 먹었다 · 허기 회복',1.5)}));npc(160,135,'guest')}
+    spot(60,66,'F 간식 $20 (허기 회복)',()=>buy(20,()=>{player.hp=Math.min(100,player.hp+15);player.hunger=100;player.focus=Math.min(100,player.focus+8);say('간식을 먹었다 · 허기 회복',1.5)}));
+    spot(145,66,'F 구급상자 $75 (체력 회복)',()=>buy(75,()=>{player.hp=Math.min(100,player.hp+55);say('구급상자를 사용했다',1.5)}));
+    spot(185,135,'F 에너지 음료 $35',()=>buy(35,()=>{player.stamina=100;player.focus=Math.min(100,player.focus+25);say('에너지 음료로 기운을 회복했다',1.5)}));
+    spot(70,135,'F 집중 캔디 $45',()=>buy(45,()=>{player.focus=100;say('집중력이 완전히 회복됐다',1.5)}));
+    spot(125,112,'F 경찰 정보 삭제 $500',()=>buy(500,()=>{heat=0;stars=0;hidden=0;policeCloak=180;cops=[];for(const c of cars)if(c.driver==='cop'){c.driver='ai';c.lost=true;c.flash=false}say('경찰 데이터베이스에서 신원·차량·목격 정보 삭제! 3분간 경찰이 알아보지 못한다.',4)}));npc(160,135,'guest')}
   else if(k==='gun'){counter(125,'#6b4a38');for(const x of [20,190])box(x,30,40,14,22,'#4a4560','goods');box(30,100,50,20,12,'#4a4560','goods');
     // 중앙의 단 하나의 발판에서 모든 총기를 고르는 통합 진열대
     box(104,82,42,24,12,'#ffb23e','goods');spot(125,112,'F 총기 선택대',openWeaponShop);
@@ -1244,6 +1250,7 @@ function hud(){
   const c=player.car;$('carbar').hidden=!c;if(c)$('chp').style.width=c.hp/c.max*100+'%';
   $('ammo').textContent=(player.gun?(WEAPONS[player.weapon]?.name||'권총')+' '+player.ammo+'발':'맨주먹'+(player.ammo?' · Q 총 꺼내기':''))+(c?' · '+Math.round(Math.hypot(c.vx,c.vy)*.6)+'km/h':'');
   $('stars').textContent=stars?'★'.repeat(stars)+'☆'.repeat(5-stars):'';$('stars').className=stars&&hidden>1?'blink':'';
+  $('policeInfo').textContent=policeCloak>0?'경찰 정보: 삭제됨 · 위장 '+Math.ceil(policeCloak)+'초':stars?'경찰 정보: 신원 확인 · 차량 정보 · 마지막 목격 위치':'경찰 정보: 없음';
   $('clock').textContent=String(clock|0).padStart(2,'0')+':'+String((clock%1*60|0)).padStart(2,'0');
   let o=room?'':M?M.text:(offer?(stars?'수배 중에는 일감을 받을 수 없다':`분홍 M: ${offer.name}`):'');
   if(mapPin&&!room){const d=Math.round(dist(player,mapPin));o+=(o?' · ':'')+'목적지 '+d+'m';if(d<24&&$('obj').dataset.pinDone!=='1'){say('목적지에 도착했다!',2);$('obj').dataset.pinDone='1'}}else $('obj').dataset.pinDone='';
