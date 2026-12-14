@@ -6,7 +6,7 @@
 #weaponShop .close-shop{background:#573044}
 </style></head><body>
 <title>Chase & Crash</title>
-<meta name="claude:search" content="45도 탑뷰 픽셀 오픈월드 액션 게임. 항구도시를 걷고 차를 빼앗아 달리며 경찰을 따돌리고 미션을 깹니다. 키보드와 터치를 지원합니다. Pixel open-world crime driving game.">
+<meta name="description" content="Chase &amp; Crash는 항구도시를 탐험하고 자동차를 몰며 경찰을 따돌리고 미션을 수행하는 픽셀 오픈월드 액션 게임입니다. PC와 모바일에서 플레이하세요."><meta property="og:title" content="Chase &amp; Crash"><meta property="og:description" content="항구도시 오픈월드 액션·드라이빙 게임. 지금 무료로 플레이하세요.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Silkscreen:wght@400;700&display=swap">
 <style>
 /* layout: 전체화면 캔버스 + 네 모서리 HUD. 노을 네온 단일 테마 */
@@ -57,7 +57,7 @@ body.touch #obj{top:calc(196px + var(--st));font-size:15px}
 </style>
 
 <div id="wrap">
-  <canvas id="game" aria-label="노을항 게임 화면"></canvas>
+  <canvas id="game" aria-label="Chase &amp; Crash game screen"></canvas>
   <div class="hud" id="stat"><div id="money">$0</div><div class="bar"><i id="hp"></i></div><div class="survival"><span>허기</span><div class="bar"><i id="hunger"></i></div><span>체력</span><div class="bar"><i id="stamina"></i></div><span>집중</span><div class="bar"><i id="focus"></i></div></div><div class="bar" id="carbar" hidden><i id="chp"></i></div><div id="ammo"></div></div>
   <div class="hud" id="right"><div id="stars"></div><div id="clock"></div></div>
   <div id="tools"><button id="bmap">지도</button><button id="bsnd">소리 켬</button><button id="bpause">도움말</button></div>
@@ -70,8 +70,8 @@ body.touch #obj{top:calc(196px + var(--st));font-size:15px}
     <div id="btns"><button data-k="KeyQ">무기</button><button data-k="KeyF">행동</button><button data-k="Space">브레이크<br>달리기</button><button data-k="KeyJ">공격</button></div>
   </div>
   <div class="screen" id="title">
-    <div class="sub">NOEUL HARBOR</div>
-    <h1>노을항 무법지대</h1>
+    <div class="sub">CHASE &amp; CRASH</div>
+    <h1>Chase &amp; Crash</h1>
     <div>산과 강, 해변이 있는 항구도시. 분홍 발판이 깔린 문은 모두 들어갈 수 있습니다.</div>
     <div class="keys" id="keys">
       <span>WASD · 방향키</span><span>걷기 / 운전</span>
@@ -541,7 +541,7 @@ const MISSIONS=[
   update(m){if(m.car.hp<=0)return'분홍 차가 부서졌다';
     if(player.car!==m.car){m.goal=m.car;m.text='분홍 스포츠카에 타기 (F)'}
     else{m.goal=PLACE.garage;m.text='차고까지 운전하기';if(dist(m.car,PLACE.garage)<34&&Math.hypot(m.car.vx,m.car.vy)<30){player.car=null;m.car.driver=null;player.x=m.car.x;player.y=m.car.y+24;cars.splice(cars.indexOf(m.car),1);return true}}}},
- {name:'노을 배달',at:corner('M3',1,-1),brief:'"가방 5개가 길에 흩어졌어. 해 지기 전에 전부 주워 와. 차를 타는 게 좋을걸."',pay:800,
+ {name:'도시 배달',at:corner('M3',1,-1),brief:'"가방 5개가 길에 흩어졌어. 해 지기 전에 전부 주워 와. 차를 타는 게 좋을걸."',pay:800,
   start(m){m.t=160;m.bags=[{x:1180,y:285},{x:945,y:1860},{x:2400,y:1650},{x:470,y:1350},laneAt(2340,690)]},
   update(m,dt){m.t-=dt;if(m.t<=0)return'시간 초과';
     m.bags=m.bags.filter(b=>{if(dist(b,player)<22){tone(990,.1);return false}return true});
@@ -575,7 +575,7 @@ function nextOffer(){offer=save.mission<MISSIONS.length?MISSIONS[save.mission]:f
 function endMission(res){
   const m=M;M=null;if(m.car){m.car.keep=false;if(m.car.driver==='flee')m.car.driver='ai'}
   if(res===true){const pay=m.def.pay+(m.bonus||0);big('임무 성공');money(pay);
-    if(save.mission<MISSIONS.length&&m.def===MISSIONS[save.mission]){save.mission++;persist();if(save.mission===MISSIONS.length)say('노을항의 새 큰손이 됐다. 이제 분홍 M에서 심부름을 계속 받을 수 있다.',7)}nextOffer()}
+    if(save.mission<MISSIONS.length&&m.def===MISSIONS[save.mission]){save.mission++;persist();if(save.mission===MISSIONS.length)say('도시의 새 큰손이 됐다. 이제 분홍 M에서 심부름을 계속 받을 수 있다.',7)}nextOffer()}
   else{big('임무 실패');say(res+' · 분홍 M에서 다시 도전');tone(200,.5,'sawtooth',.1,-100)}
   offerLock=3}
 function missionTick(dt){
@@ -788,7 +788,7 @@ function updatePlayer(dt){
   if(!room){player.cd-=dt;player.hurt-=dt;player.punch-=dt}
   if(press.has('KeyF')||press.has('KeyE')||press.has('Enter')){const act=findAction();if(act){act.run();if(room)return}}
   if(press.has('KeyQ')){if(player.ammo>0){player.gun=!player.gun;say(player.gun?'권총을 꺼냈다':'권총을 집어넣었다',1.2)}else say('총알이 없다. 총포상(GUNS)이나 노란 총 아이콘을 찾자.',2)}
-  if(press.has('KeyR')){radio=!radio;say(radio?'라디오 켬 · 노을 FM':'라디오 끔',1.5)}
+  if(press.has('KeyR')){radio=!radio;say(radio?'라디오 켬 · CHASE FM':'라디오 끔',1.5)}
   if(press.has('KeyJ')||(keys.KeyJ&&player.gun))room?roomAttack():attack();
   aim=null;
   if(room){updateRoom(dt);return}
@@ -1265,7 +1265,7 @@ function frame(now){
   mt-=dt;if(mt<=0){mt=.08;drawMini()}
   requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-/* ── NOEUL HARBOR EXPANSION PACK ── */
+/* ── CHASE & CRASH EXPANSION PACK ── */
 (()=>{
   // 확장 미션: 택시, 회수, 스프린트
   MISSIONS.push(
