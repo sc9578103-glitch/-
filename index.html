@@ -85,7 +85,7 @@ body.touch #obj{top:calc(196px + var(--st));font-size:15px}
     <button class="big" id="start">게임 시작</button>
     <button id="reset" hidden>처음부터 다시</button>
   </div>
-  <div id="weaponShop" hidden><h2>총포상 무기 진열대</h2><div class="weapon-list" id="weaponList"></div><button class="close-shop" id="weaponShopClose">닫기</button></div>
+  <button id="cheatButton" hidden style="position:absolute;z-index:35;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));pointer-events:auto">치트 코드 입력</button><div id="weaponShop" hidden><h2>총포상 무기 진열대</h2><div class="weapon-list" id="weaponList"></div><button class="close-shop" id="weaponShopClose">닫기</button></div>
   <div class="screen" id="mapscr" hidden><canvas id="full"></canvas><div>지도를 터치하거나 클릭하면 목적지를 표시합니다 · 분홍 M 미션 · 초록 S 도색소 · 빨강 H 병원 · 파랑 P 경찰서 · G 총포상 · B 은행 · A 은신처</div><button id="clearpin">목적지 지우기</button><button id="mapclose">지도 닫기</button></div>
 </div>
 
@@ -576,7 +576,7 @@ function nextOffer(){offer=save.mission<MISSIONS.length?MISSIONS[save.mission]:f
 function endMission(res){
   const m=M;M=null;if(m.car){m.car.keep=false;if(m.car.driver==='flee')m.car.driver='ai'}
   if(res===true){const pay=m.def.pay+(m.bonus||0);big('임무 성공');money(pay);
-    if(save.mission<MISSIONS.length&&m.def===MISSIONS[save.mission]){save.mission++;persist();if(save.mission===MISSIONS.length)say('도시의 새 큰손이 됐다. 이제 분홍 M에서 심부름을 계속 받을 수 있다.',7)}nextOffer()}
+    if(save.mission<MISSIONS.length&&m.def===MISSIONS[save.mission]){save.mission++;persist();if(save.mission===MISSIONS.length){save.cheatsUnlocked=true;persist();$('cheatButton').hidden=false;say('모든 스토리 완료! 치트 비밀번호: CRASH-ALL-STORIES-2026',12)}}nextOffer()}
   else{big('임무 실패');say(res+' · 분홍 M에서 다시 도전');tone(200,.5,'sawtooth',.1,-100)}
   offerLock=3}
 function missionTick(dt){
@@ -1256,6 +1256,8 @@ function hud(){
   if($('obj').dataset.t!==o){$('obj').dataset.t=o;$('obj').textContent=o}}
 
 initWorld();nextOffer();resize();
+if(save.cheatsUnlocked)$('cheatButton').hidden=false;
+$('cheatButton').addEventListener('click',()=>{const code=prompt('치트 비밀번호를 입력하세요.');if(code!=='CRASH-ALL-STORIES-2026'){say('비밀번호가 틀렸습니다.',2);return}const choice=prompt('치트 선택:\n1 = 돈 $50,000\n2 = 모든 총기 및 탄약\n3 = 체력·허기·스태미나·집중력 회복\n4 = 수배 해제\n5 = 모두 적용');if(choice==='1'||choice==='5')money(50000);if(choice==='2'||choice==='5'){save.ownedWeapons=Object.keys(WEAPONS);player.weapon='rifle';player.gun=true;player.ammo=240;persist()}if(choice==='3'||choice==='5'){player.hp=100;player.hunger=100;player.stamina=100;player.focus=100}if(choice==='4'||choice==='5'){heat=0;stars=0;hidden=0;cops=[];for(const c of cars)if(c.driver==='cop'){c.driver='ai';c.lost=true;c.flash=false}}say('치트가 적용됐습니다!',2.5)});
 let last=performance.now(),mt=0;
 function frame(now){
   const dt=Math.min(.033,(now-last)/1000);last=now;
