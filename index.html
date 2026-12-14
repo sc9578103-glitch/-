@@ -68,7 +68,7 @@ body.touch #obj{top:calc(196px + var(--st));font-size:15px}
   <canvas class="hud" id="mini" width="130" height="130"></canvas>
   <div id="touch">
     <div id="pad"><div id="knob"></div></div>
-    <div id="btns"><button data-k="KeyQ">무기</button><button data-k="KeyF">행동</button><button data-k="Space">브레이크<br>달리기</button><button data-k="KeyJ">공격</button></div>
+    <div id="btns"><button data-k="KeyQ">무기<br>교체</button><button data-k="KeyF">행동</button><button data-k="Space">브레이크<br>달리기</button><button data-k="KeyJ">공격</button></div>
   </div>
   <div class="screen" id="title">
     <div class="sub">CHASE &amp; CRASH</div>
@@ -79,7 +79,7 @@ body.touch #obj{top:calc(196px + var(--st));font-size:15px}
       <span>F · E</span><span>차 뺏기·타기, 건물 출입, 행동</span>
       <span>Space</span><span>사이드브레이크 / 달리기(Shift도 가능 · 니트로)</span>
       <span>J · 클릭</span><span>주먹 / 총 쏘기</span>
-      <span>Q · 1~4</span><span>무기 꺼내기 / 총기 전환</span>
+      <span>Q · 1~4</span><span>보유 무기 순환 / 번호로 바로 선택</span>
       <span>M · P · R</span><span>지도 · 멈춤 · 라디오</span>
     </div>
     <button class="big" id="start">게임 시작</button>
@@ -788,7 +788,7 @@ function walk(o,a,sp,dt){o.a=a;o.x+=Math.cos(a)*sp*dt;o.y+=Math.sin(a)*sp*dt;o.f
 function updatePlayer(dt){
   if(!room){player.cd-=dt;player.hurt-=dt;player.punch-=dt}
   if(press.has('KeyF')||press.has('KeyE')||press.has('Enter')){const act=findAction();if(act){act.run();if(room)return}}
-  if(press.has('KeyQ')){if(player.ammo>0){player.gun=!player.gun;say(player.gun?'권총을 꺼냈다':'권총을 집어넣었다',1.2)}else say('총알이 없다. 총포상(GUNS)이나 노란 총 아이콘을 찾자.',2)}
+  if(press.has('KeyQ')){cycleOwnedWeapon()}
   if(press.has('KeyR')){radio=!radio;say(radio?'라디오 켬 · CHASE FM':'라디오 끔',1.5)}
   if(press.has('KeyJ')||(keys.KeyJ&&player.gun))room?roomAttack():attack();
   aim=null;
@@ -1203,6 +1203,7 @@ function drawMini(){
 function drawFull(){const f=$('full');f.width=mapImg.width;f.height=mapImg.height;const m=f.getContext('2d');m.drawImage(mapImg,0,0);marks(m,MS,0,0)}
 
 // ── 생존·무기·NPC 부위별 반응 시스템 ──
+function cycleOwnedWeapon(){const owned=(save.ownedWeapons||['pistol']).filter(id=>WEAPONS[id]);if(!owned.length){say('보유한 무기가 없다.',1.5);return}const i=owned.indexOf(player.weapon);const next=owned[(i+1+owned.length)%owned.length];equipWeapon(next);say(WEAPONS[next].name+' 장착 · '+(owned.indexOf(next)+1)+'/'+owned.length,1.2)}
 function equipWeapon(id){
   if(!WEAPONS[id])return;
   if(!(save.ownedWeapons||['pistol']).includes(id)){say('아직 구매하지 않은 무기다.',1.6);return}
