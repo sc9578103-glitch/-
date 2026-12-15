@@ -75,12 +75,13 @@ body.touch #weaponSwap{display:block;position:absolute;z-index:45;right:calc(14p
   <div class="screen" id="title">
     <div class="sub">CHASE &amp; CRASH</div>
     <h1>Chase &amp; Crash</h1>
-    <div>산과 강, 해변이 있는 항구도시. 분홍 발판이 깔린 문은 모두 들어갈 수 있습니다.</div>
+    <div>산과 강, 해변이 있는 항구도시. 분홍 발판이 깔린 문은 모두 들어갈 수 있습니다.<br>차는 물 위도 달릴 수 있고, 보트는 바다에서만 정상 주행합니다. 바다 끝에 가면 무적이어도 사라집니다.</div>
     <div class="keys" id="keys">
       <span>WASD · 방향키</span><span>걷기 / 운전</span>
       <span>F · E</span><span>차 뺏기·타기, 건물 출입, 행동</span>
       <span>Space</span><span>사이드브레이크 / 달리기(Shift도 가능 · 니트로)</span>
-      <span>J · 클릭</span><span>주먹 / 총 쏘기</span>
+      <span>J · 클릭</span><span>주먹 / 총 / 포탑(탱크·APC) 사격</span>
+      <span>부두 보트</span><span>F로 탑승 · 바다(SEA)에서만 정상 주행</span>
       <span>Q · 1~4</span><span>보유 무기 순환 / 번호로 바로 선택</span>
       <span>M · P · R</span><span>지도 · 멈춤 · 라디오</span>
     </div>
@@ -378,7 +379,8 @@ const TYPES={
   jeep:{L:14,W:8,top:215,acc:175,hp:190,H:14,mass:1.4,armor:1.6,mil:1},
   truck:{L:20,W:9.5,top:150,acc:95,hp:340,H:18,mass:3.4,armor:2.4,mil:1,turn:2.4,steer:.8,wu:[14.5,-3,-13]},
   apc:{L:19,W:9.8,top:135,acc:85,hp:560,H:14,mass:5.5,armor:4,mil:1,turn:2.2,steer:.75,wu:[14,6,-4,-13],turret:{off:2,z:13,rad:15,gun:11,H:4}},
-  tank:{L:20,W:10.5,top:100,acc:62,hp:900,H:10,mass:10,armor:7,mil:1,turn:1.7,steer:.62,wu:[],turret:{off:-1.5,z:8,rad:24,gun:21,H:7}}};
+  tank:{L:20,W:10.5,top:100,acc:62,hp:900,H:10,mass:10,armor:7,mil:1,turn:1.7,steer:.62,wu:[],turret:{off:-1.5,z:8,rad:24,gun:21,H:7}},
+  boat:{L:16,W:7,top:155,acc:130,hp:130,H:9,mass:1.3,armor:1,boat:1,turn:2.6,steer:1.15,wu:[]}};
 for(const k in TYPES){const T=TYPES[k];T.wu=T.wu||[T.L-5,-(T.L-5)];T.rad=Math.max(17,Math.ceil(T.L+3));T.I=T.mass*(T.L*T.L+T.W*T.W)/3;T.turn=T.turn||3.6;T.steer=T.steer||1}
 const hsh=(a,b,c=0)=>{let h=(Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,1274126177))|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967295};
 const TIRE='#17132a',HUB='#9a98a8',GLASS='#7a93c4',BLK='#2a2531',METAL='#6c6a78',STAR='#ece6d8';
@@ -554,7 +556,40 @@ function damagedModel(t,base,sig){
       if(depth>3&&h>.9)return'#8d8a99';
       return shade(col,1-depth*.035)}
     return col}}
+
+/* 보트 모델 */
+function boatModel(color){
+  const dark=shade(color,.62),mid=shade(color,.85),lite=shade(color,1.18),wood='#8b5a3c',deck='#c9a86c';
+  return(u,v,z)=>{
+    const au=Math.abs(u),av=Math.abs(v);
+    if(au>16||av>7)return null;
+    // hull shape tapers toward bow (u+)
+    const beam=7-(u>0?u*0.18:0);
+    if(av>beam)return null;
+    if(z<2){
+      if(z===0)return dark;
+      return mid;
+    }
+    if(z===2){
+      if(av>beam-0.8)return dark;
+      return deck;
+    }
+    // cabin
+    if(u>-4&&u<6&&av<3.2&&z>=3&&z<=7){
+      if(z===7)return lite;
+      if(z>=4&&z<=6&&((u>2&&av<2.4)||(av>2.4)))return GLASS;
+      return color;
+    }
+    // bow rail
+    if(u>8&&u<15&&av>beam-1.4&&av<=beam&&z===3)return wood;
+    // stern
+    if(u<-12&&av<2.5&&z===3)return METAL;
+    return null;
+  };
+}
+
 function carModel(t,color,flash,sig){
+  if(t==='boat')return boatModel(color);
   const base=TYPES[t].mil?milBody(t,color):carModelBase(t,color,flash);
   return sig&&!/^0+$/.test(sig)?damagedModel(t,base,sig):base}
 const sprC=new Map();
@@ -652,14 +687,14 @@ const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}
 const player={x:PLACE.home.x,y:PLACE.home.y,a:Math.PI/2,hp:100,car:null,fr:0,cd:0,ammo:36,gun:false,hurt:0,hunger:100,stamina:100,focus:100,weapon:'pistol'};
 const WEAPONS={pistol:{name:'권총',price:0,damage:20,rate:.24,range:230,ammo:36},smg:{name:'기관단총',price:650,damage:12,rate:.105,range:210,ammo:90},shotgun:{name:'산탄총',price:1250,damage:38,rate:.62,range:145,ammo:24},rifle:{name:'소총',price:2600,damage:26,rate:.17,range:340,ammo:60}};
 if(!save.ownedWeapons)save.ownedWeapons=['pistol'];
-let cars=[],wrecks=[],peds=[],cops=[],bullets=[],parts=[],pickups=[],floats=[];
+let cars=[],peds=[],cops=[],bullets=[],parts=[],pickups=[],floats=[];
 let heat=0,stars=0,hidden=0,clock=17.6,shake=0,paused=true,started=false,time=0,busted=0,dead=0,spawnT=0,sprayCd=0;
 const cam={x:0,y:0};
 let VW=400,VH=240,scale=2;
 
 function mkCar(t,x,y,a,color,driver){
   const T=TYPES[t];return{t,x,y,a,vx:0,vy:0,color,driver,hp:T.hp,max:T.hp,path:[],stuck:0,burn:0,ignore:0,flash:false,parked:driver==null,scare:0,w:0,z:0,vz:0,roll:0,rs:0,zd:new Array(9).fill(0),sig:"000000000",mil:!!T.mil,tur:a,cdv:0}}
-const COLORS={sedan:['#d95763','#5a8ee0','#e9e4dc','#6fbf8f','#8f7ad1'],sports:['#ff6a3d','#35d0c4','#c2f261'],van:['#c9b08a','#7d8fb3','#e9e4dc'],taxi:['#ffc52e'],police:['#2c3563'],jeep:['#5f6b3c','#6b6a45','#58623a'],truck:['#5d6a3e','#66703f'],apc:['#55603a','#5c6640'],tank:['#4f5a36','#586340']};
+const COLORS={sedan:['#d95763','#5a8ee0','#e9e4dc','#6fbf8f','#8f7ad1'],sports:['#ff6a3d','#35d0c4','#c2f261'],van:['#c9b08a','#7d8fb3','#e9e4dc'],taxi:['#ffc52e'],police:['#2c3563'],jeep:['#5f6b3c','#6b6a45','#58623a'],truck:['#5d6a3e','#66703f'],apc:['#55603a','#5c6640'],tank:['#4f5a36','#586340'],boat:['#3a7ca5','#2d6a8a','#c45c26','#e8e0d0','#5a9e7a']};
 const rtype=()=>pick(['sedan','sedan','sedan','sports','van','taxi']);
 
 /* 도로 AI (교차로 그래프) */
@@ -692,8 +727,11 @@ function joinRoad(c){
 function advance(c,dmap){c.from=c.to;c.to=c.next;c.next=chooseNext(c.from,c.to,dmap);c.path=[lanePoint(c.from,c.to,c.next,16)]}
 
 function initWorld(){
-  cars=[];wrecks=[];peds=[];cops=[];bullets=[];parts=[];pickups=[];floats=[];room=null;flyers=[];fallen=[];debris=[];shells=[];guards=[];restoreProps();
+  cars=[];peds=[];cops=[];bullets=[];parts=[];pickups=[];floats=[];room=null;flyers=[];fallen=[];debris=[];shells=[];guards=[];restoreProps();
   for(const p of parking){const t=p.t||rtype();cars.push(mkCar(t,p.x,p.y,p.a,pick(COLORS[t]),null))}
+  // 부두·항구 보트
+  const boatSpots=[{x:880,y:1860,a:-Math.PI/2},{x:960,y:1885,a:-Math.PI/2},{x:1040,y:1840,a:Math.PI},{x:820,y:1910,a:0},{x:1100,y:1900,a:-Math.PI/2}];
+  for(const b of boatSpots){const c=mkCar('boat',b.x,b.y,b.a,pick(COLORS.boat),null);c.parked=true;cars.push(c)}
   for(let k=0;k<22;k++)spawnOnRoad(rtype(),'ai',null,150,1100);
   for(let k=0;k<60;k++)spawnPed(60,750);
   for(const [k,x,y] of [['U2',1,1],['M3',-1,1],['M5',1,-1],['C2',-1,-1],['U6',-1,1]])pickups.push({...corner(k,x,y),type:'gun'});
@@ -794,6 +832,7 @@ function missionTick(dt){
 /* ───── 충돌 ───── */
 function pushOut(o,r){
   let hit=null;
+  const isBoat=!!(o.t&&TYPES[o.t]&&TYPES[o.t].boat);
   for(const s of near(hashS,o.x,o.y,r)){
     if(o.x<s.x0-r||o.x>s.x1+r||o.y<s.y0-r||o.y>s.y1+r)continue;
     const cx=clamp(o.x,s.x0,s.x1),cy=clamp(o.y,s.y0,s.y1);let dx=o.x-cx,dy=o.y-cy,d=Math.hypot(dx,dy);
@@ -801,9 +840,14 @@ function pushOut(o,r){
     if(d<.001){const m=[o.x-s.x0,s.x1-o.x,o.y-s.y0,s.y1-o.y],n=m.indexOf(Math.min(...m));dx=[-1,1,0,0][n];dy=[0,0,-1,1][n];o.x+=dx*(m[n]+r);o.y+=dy*(m[n]+r)}
     else{dx/=d;dy/=d;o.x+=dx*(r-d);o.y+=dy*(r-d)}
     hit={x:dx,y:dy}}
-  // 물가
-  let wx=0,wy=0;for(let i=0;i<8;i++){const c=Math.cos(i*TAU/8),s=Math.sin(i*TAU/8);if(wet(o.x+c*r,o.y+s*r)){wx+=c;wy+=s}}
-  const L=Math.hypot(wx,wy);if(L>.1){o.x-=wx/L*2.5;o.y-=wy/L*2.5;hit={x:-wx/L,y:-wy/L}}
+  // 보트만 육지에서 밀어냄 (바다는 허용). 일반 차/사람은 물을 막지 않음 → 물 위 주행 가능
+  if(isBoat){
+    let wx=0,wy=0;for(let i=0;i<8;i++){const c=Math.cos(i*TAU/8),s=Math.sin(i*TAU/8);
+      const tt=tAt(o.x+c*r,o.y+s*r);
+      // 바다가 아닌 쪽(육지·강·건물)으로 밀리지 않도록 육지 방향 벡터를 누적해 반대쪽으로 밀어냄
+      if(tt!==SEA&&!solidAt(o.x+c*r,o.y+s*r)){wx+=c;wy+=s}}
+    const L=Math.hypot(wx,wy);if(L>.1){o.x-=wx/L*3.4;o.y-=wy/L*3.4;hit={x:-wx/L,y:-wy/L}}
+  }
   if(o.x<r){o.x=r;hit={x:1,y:0}}if(o.x>WW-r){o.x=WW-r;hit={x:-1,y:0}}
   if(o.y<r){o.y=r;hit={x:0,y:1}}if(o.y>WH-r){o.y=WH-r;hit={x:0,y:-1}}
   return hit}
@@ -822,6 +866,23 @@ function _o_explode(c){
   if(player.car===c){player.car=null;player.x=c.x;player.y=c.y;hurt(70)}else if(dist(player,c)<50)hurt(45);
   const i=cars.indexOf(c);if(i>=0)cars.splice(i,1);
   if(c.cop)crime(.8)}
+
+/* 바다 끝(맵 경계 해역) 도달 시 무적 포함 사망 */
+function checkSeaEdgeDeath(){
+  if(dead||busted)return;
+  const p=player.car||player;
+  const margin=38;
+  const atEdge=p.x<margin||p.x>WW-margin||p.y<margin||p.y>WH-margin;
+  const inSea=tAt(p.x,p.y)===SEA;
+  // 바다 쪽으로 맵 끝에 거의 닿으면 처형
+  if(atEdge&&inSea){
+    godMode=false;
+    player.hp=0;dead=3;big('바다 끝에서 사라졌다...',3);
+    if(player.car){player.car.driver=null;player.car=null}
+    say('더 이상 갈 수 없는 바다였다.',4);
+    tone(90,1.4,'sawtooth',.18,-70);noise(.6,.35);
+  }
+}
 function hurt(n){if(dead||busted||godMode)return;player.hp-=n;player.hurt=.25;if(player.hp<=0){player.hp=0;dead=3;big('병원행',3);if(player.car){player.car.driver=null;player.car=null}tone(220,.9,'sawtooth',.15,-170)}}
 function _o_knock(p,from,byPlayer){
   if(p.down>0)return;p.down=7;p.a=Math.atan2(p.y-from.y,p.x-from.x);
@@ -874,7 +935,11 @@ function findAction(){
 function exitCar(){
   const c=player.car;if(Math.hypot(c.vx,c.vy)>90){say('속도를 줄여야 내릴 수 있다',1.5);return}
   c.driver=null;c.parked=true;player.car=null;
-  for(const s of [1,-1,0]){player.x=c.x+Math.sin(c.a)*16*s-(s?0:Math.cos(c.a)*24);player.y=c.y-Math.cos(c.a)*16*s-(s?0:Math.sin(c.a)*24);if(!solidAt(player.x,player.y)&&!wet(player.x,player.y))break}
+  const boat=TYPES[c.t]&&TYPES[c.t].boat;
+  let ok=false;
+  for(const s of [1,-1,0,2,-2]){player.x=c.x+Math.sin(c.a)*18*s-(s?0:Math.cos(c.a)*26);player.y=c.y-Math.cos(c.a)*18*s-(s?0:Math.sin(c.a)*26);
+    const t=tAt(player.x,player.y);if(!solidAt(player.x,player.y)&&(boat?(t===DECK||t===SAND||t===WALK||t===PAVE||!wet(player.x,player.y)):!wet(player.x,player.y))){ok=true;break}}
+  if(!ok&&boat){say('배에서 내리려면 부두(덱)나 해안 쪽으로 가까이 가',2.2);player.car=c;c.driver='player';c.parked=false;return}
   pushOut(player,5)}
 function takeCar(best){
   if(best.chk){alertGuards();best.chk=false}
@@ -915,18 +980,37 @@ function driveControls(c,dt){
 function carPhysics(c,thr,st,hb,dt){
   const T=TYPES[c.t],fx=Math.cos(c.a),fy=Math.sin(c.a);
   let f=c.vx*fx+c.vy*fy,l=-c.vx*fy+c.vy*fx;
-  const sandy=tAt(c.x,c.y)===SAND;
-  if(thr>0)f+=T.acc*thr*dt*(f<0?2.2:1);else if(thr<0)f+=T.acc*thr*dt*(f>0?2.2:.6);
-  f-=f*(sandy?1.1:.35)*dt;if(!thr)f-=f*.7*dt;if(hb)f-=f*1.2*dt;
-  f=clamp(f,-70,T.top*(sandy?.6:1));
-  l*=Math.exp(-(hb?1.6:9)*dt);
-  c.a+=st*T.steer*(hb?3.6:2.8)*dt*clamp(Math.abs(f)/70,0,1)*(f<0?-1:1);
+  const terrain=tAt(c.x,c.y),sandy=terrain===SAND,isSea=terrain===SEA,isRiver=terrain===RIVER,onWater=isSea||isRiver;
+  if(T.boat){
+    // 보트: 바다(SEA)에서만 정상 주행. 강·육지·덱은 거의 못 움직임
+    const seaOk=isSea;
+    const drag=seaOk?.18:3.2;
+    const top=seaOk?T.top:22;
+    if(thr>0)f+=T.acc*thr*dt*(seaOk?1:.08)*(f<0?1.8:1);else if(thr<0)f+=T.acc*thr*dt*(seaOk?.7:.12);
+    f-=f*drag*dt;if(!thr)f-=f*.5*dt;if(hb)f-=f*1.1*dt;
+    f=clamp(f,-55,top);
+    l*=Math.exp(-(hb?1.2:5.2)*dt);
+    c.a+=st*T.steer*(hb?2.4:2.1)*dt*clamp(Math.abs(f)/55,.12,1)*(f<0?-1:1);
+    const nx=Math.cos(c.a),ny=Math.sin(c.a);
+    const k=hb?.4:.88;
+    c.vx=(fx*f-fy*l)*(1-k)+(nx*f-ny*l)*k;c.vy=(fy*f+fx*l)*(1-k)+(ny*f+nx*l)*k;
+    if(seaOk&&Math.abs(f)>35&&Math.random()<.4)parts.push({x:c.x-nx*10,y:c.y-ny*10,z:1,vx:rnd(22,-22),vy:rnd(22,-22),vz:18,t:.28,c:'#d6f7ee',s:2});
+    return;
+  }
+  // 일반 차량: 물 위에서도 달릴 수 있음 (속도·가속 감소)  const waterFactor=onWater?(isSea?.55:.45):1;
+  const sandFactor=sandy?.6:1;
+  if(thr>0)f+=T.acc*thr*dt*waterFactor*(f<0?2.2:1);else if(thr<0)f+=T.acc*thr*dt*(f>0?2.2:.6)*waterFactor;
+  f-=f*((onWater?.55:0)+(sandy?1.1:.35))*dt;if(!thr)f-=f*(onWater?.45:.7)*dt;if(hb)f-=f*1.2*dt;
+  f=clamp(f,-70,T.top*waterFactor*sandFactor);
+  l*=Math.exp(-(hb?1.6:(onWater?5:9))*dt);
+  c.a+=st*T.steer*(hb?3.6:2.8)*dt*clamp(Math.abs(f)/70,0,1)*(f<0?-1:1)*(onWater?.85:1);
   const nx=Math.cos(c.a),ny=Math.sin(c.a);
-  const k=hb?.35:1; // 드리프트 때는 운동 방향을 늦게 따라감
+  const k=hb?.35:(onWater?.7:1);
   c.vx=(fx*f-fy*l)*(1-k)+(nx*f-ny*l)*k;c.vy=(fy*f+fx*l)*(1-k)+(ny*f+nx*l)*k;
-  if((Math.abs(l)>25||(hb&&Math.abs(f)>60))&&!sandy){gg.fillStyle='rgba(20,15,38,.45)';
+  if((Math.abs(l)>25||(hb&&Math.abs(f)>60))&&!sandy&&!onWater){gg.fillStyle='rgba(20,15,38,.45)';
     for(const s of [-5,5])gg.fillRect(c.x-nx*9-ny*s|0,(c.y-ny*9+nx*s)*K|0,2,2)}
-  if(sandy&&Math.abs(f)>40&&Math.random()<.4)parts.push({x:c.x-nx*12,y:c.y-ny*12,z:1,vx:rnd(30,-30),vy:rnd(30,-30),vz:30,t:.4,c:'#fbdca6',s:2})}
+  if(sandy&&Math.abs(f)>40&&Math.random()<.4)parts.push({x:c.x-nx*12,y:c.y-ny*12,z:1,vx:rnd(30,-30),vy:rnd(30,-30),vz:30,t:.4,c:'#fbdca6',s:2});
+  if(onWater&&Math.abs(f)>50&&Math.random()<.25)parts.push({x:c.x-nx*10,y:c.y-ny*10,z:1,vx:rnd(18,-18),vy:rnd(18,-18),vz:16,t:.25,c:'#d6f7ee',s:2})}
 function aiDrive(c,dt){
   const flee=c.driver==='flee',cop=c.driver==='cop';
   let tgt,spd=flee?150:80;
@@ -997,7 +1081,8 @@ function updatePlayer(dt){
   if(!room){player.cd-=dt;player.hurt-=dt;player.punch-=dt}
   if(press.has('KeyF')||press.has('KeyE')||press.has('Enter')){const act=findAction();if(act){act.run();if(room)return}}
   if(press.has('KeyQ')){cycleOwnedWeapon()}
-  if(press.has('KeyR')){radio=!radio;say(radio?'라디오 켬 · CHASE FM':'라디오 끔',1.5)}  if(press.has('KeyJ')||(keys.KeyJ&&(player.gun||(player.car&&TYPES[player.car.t].turret))))room?roomAttack():attack();
+  if(press.has('KeyR')){radio=!radio;say(radio?'라디오 켬 · CHASE FM':'라디오 끔',1.5)}
+  if(press.has('KeyJ')||(keys.KeyJ&&(player.gun||(player.car&&TYPES[player.car.t]&&TYPES[player.car.t].turret))))room?roomAttack():attack();
   aim=null;
   if(room){updateRoom(dt);return}
   if(player.car){player.x=player.car.x;player.y=player.car.y;player.a=player.car.a;return}
@@ -1380,7 +1465,7 @@ function ring(x,y,r,col){const p=1+Math.sin(time*5)*.12;g.strokeStyle=col;g.line
 function draw(){
   if(room){drawRoom();return}
   const c=player.car,lead=c?.45:0;
-  const tx=player.x+(c?c.vx*lead:0)-VW/2,ty=(player.y+(c?c.vy*lead:0))*K-VH/2-96;
+  const tx=player.x+(c?c.vx*lead:0)-VW/2,ty=(player.y+(c?c.vy*lead:0))*K-VH/2-8;
   if(!cam.init){cam.x=tx;cam.y=ty;cam.init=true}
   cam.x+=(tx-cam.x)*.1;cam.y+=(ty-cam.y)*.1;
   const cx=Math.round(clamp(cam.x,0,Math.max(0,WW-VW))+(shake>0?rnd(shake,-shake):0)),cy=Math.round(clamp(cam.y,-60,WH*K-VH)+(shake>0?rnd(shake,-shake):0));
@@ -1417,7 +1502,6 @@ function draw(){
       g.fillStyle=['#ff4f9a','#35d0c4','#ffb23e'][i%3];g.fillRect(px-5|0,py-1|0,10,9);g.fillStyle='#140f26';g.fillRect(px-3|0,py+1|0,6,3)}}]);
   for(const p of props)if(vis(p.x,p.y))list.push([p.y,()=>g.drawImage(p.img,Math.round(X(p.x))-p.ox,Math.round(Y(p.y))-p.oy)]);
   for(const l of lamps)if(vis(l.x,l.y))list.push([l.y,()=>g.drawImage(lampImg,Math.round(X(l.x))-4,Math.round(Y(l.y))-29)]);
-  for(const w of wrecks)if(vis(w.x,w.y))list.push([w.y-0.2,()=>drawWreck(w,X,Y)]);
   for(const k of cars)if(vis(k.x,k.y))list.push([k.y,()=>drawCar(k,X,Y)]);
   for(const p of peds)if(vis(p.x,p.y))list.push([p.fly?p.y+60:p.down?p.y-20:p.y,()=>{
     const x=X(p.x),y=Y(p.y);
@@ -1539,7 +1623,11 @@ function hud(){
   const c=player.car;$('carbar').hidden=!c;if(c)$('chp').style.width=c.hp/c.max*100+'%';
   {let el=$('gunicon');if(!el){el=document.createElement('div');el.id='gunicon';el.style.cssText='margin-top:4px;image-rendering:pixelated;background-repeat:no-repeat';$('ammo').after(el)}
    const id=player.gun?player.weapon:'';if(el.dataset.id!==id){el.dataset.id=id;el.hidden=!id;if(id){const i=gunIcon(id);el.style.backgroundImage=`url(${i.url})`;el.style.backgroundSize='100% 100%';el.style.width=i.w*3+'px';el.style.height=i.h*3+'px'}}}
-  $('ammo').textContent=(player.gun?(WEAPONS[player.weapon]?.name||'권총')+' '+player.ammo+'발':'맨주먹'+(player.ammo?' · Q 총 꺼내기':''))+(c?' · '+Math.round(Math.hypot(c.vx,c.vy)*.6)+'km/h':'');
+  let ammoTxt=(player.gun?(WEAPONS[player.weapon]?.name||'권총')+' '+player.ammo+'발':'맨주먹'+(player.ammo?' · Q 총 꺼내기':''));
+  if(c){ammoTxt+=' · '+Math.round(Math.hypot(c.vx,c.vy)*.6)+'km/h';
+    if(TYPES[c.t].turret)ammoTxt+=' · J/클릭 포탑 사격';
+    if(TYPES[c.t].boat)ammoTxt+=' · 보트';}
+  $('ammo').textContent=ammoTxt;
   $('stars').textContent=stars?'★'.repeat(stars)+'☆'.repeat(5-stars):'';$('stars').className=stars&&hidden>1?'blink':'';
   $('policeInfo').textContent=stars?'경찰 정보: 인상착의 · 차량 정보 · 마지막 목격 위치':'경찰 정보: 확인된 정보 없음';
   $('clock').textContent=String(clock|0).padStart(2,'0')+':'+String((clock%1*60|0)).padStart(2,'0');
@@ -1745,8 +1833,6 @@ function blast(x,y,R,pow,src,byPl,nop){
   if(byPl)crime(.5)}
 function explode(c){
   const i=cars.indexOf(c);if(i>=0)cars.splice(i,1);
-  wrecks.push({t:c.t,x:c.x,y:c.y,a:c.a,color:c.color,sig:c.sig||'000000000',roll:c.roll||0,mil:!!c.mil});
-  if(wrecks.length>180)wrecks.shift();
   const wasP=player.car===c;
   if(wasP){player.car=null;player.x=c.x;player.y=c.y;hurt(70)}
   blast(c.x,c.y,c.mil?78:64,c.mil?300:260,c,wasP||!!c.pl,wasP);
@@ -1777,18 +1863,6 @@ function updateCars(dt){
     for(const p of cops.concat(guards))if(!p.fly&&!(p.down>0)&&inBox(c,p,3)&&sp>55){knock(p,c,c===player.car,'car');if(p.guard)alertGuards()}
     if(!player.car&&c!==player.car&&inBox(c,player,3)&&sp>60&&player.hurt<=0){hurt(Math.min(40,sp*.18));const a=Math.atan2(player.y-c.y,player.x-c.x);player.x+=Math.cos(a)*14;player.y+=Math.sin(a)*14;pushOut(player,5)}}}
 /* ───── 그리기 ───── */
-function drawWreck(k,X,Y){
-  const T=TYPES[k.t],x=X(k.x),y=Y(k.y);
-  shadow(x+2,y+2,(Math.abs(Math.cos(k.a))*6+10)*T.L/14,(Math.abs(Math.sin(k.a))*5+6)*T.L/14);
-  const spr=carSprite(k.t,'#242323',k.a,false,k.sig==='000000000'?'':k.sig);
-  g.save();
-  if(k.roll){g.translate(x,y-T.H/2);g.rotate(k.roll);blit(spr,0,T.H/2)}else blit(spr,x,y);
-  g.restore();
-  g.save();g.translate(x,y);g.rotate(k.a);
-  g.globalAlpha=.72;g.fillStyle='#090909';g.fillRect(-T.L*.62,-T.W*.52,T.L*1.24,T.W*1.04);
-  g.globalAlpha=.9;g.fillStyle='#080808';g.fillRect(-T.L*.35,-T.W*.34,T.L*.7,T.W*.68);
-  g.restore();
-}
 function drawCar(k,X,Y){
   const T=TYPES[k.t],x=X(k.x),y=Y(k.y),z=k.z||0,s=clamp(1-z/90,.4,1);
   shadow(x+2,y+2,(Math.abs(Math.cos(k.a))*6+10)*T.L/14*s,(Math.abs(Math.sin(k.a))*5+6)*T.L/14*s);
@@ -1922,8 +1996,7 @@ cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=
 #wb span{font-family:Impact,'Arial Black','Helvetica Neue',sans-serif;font-weight:900;font-size:clamp(56px,16vw,168px);letter-spacing:.06em;text-transform:uppercase;animation:wbzoom 6s ease-out both;transform-origin:center}
 #wb.w span{color:#c8141c;text-shadow:0 0 24px rgba(200,20,28,.55),0 4px 0 #3a0508}
 #wb.b span{color:#eaf1ff;text-shadow:0 0 24px rgba(70,120,255,.7),0 4px 0 #0c1a44}
-#wb.w{background:radial-gradient(ellipse at center,rgba(60,0,0,.15) 25%,rgba(0,0,0,.78) 100%)}
-@keyframes wbfade{from{opacity:0}to{opacity:1}}
+#wb.w{background:radial-gradient(ellipse at center,rgba(60,0,0,.15) 25%,rgba(0,0,0,.78) 100%)}@keyframes wbfade{from{opacity:0}to{opacity:1}}
 @keyframes wbzoom{from{transform:scale(1.35)}to{transform:scale(.96)}}
 #cv,canvas#game{transition:filter .8s}`;
   document.head.append(st);
@@ -1950,7 +2023,7 @@ function frame(now){
     if(press.has('KeyM'))toggleMap();
     if(press.has('KeyP')||press.has('Escape')){if(!$('mapscr').hidden)toggleMap();else setPause(!paused)}
     press.delete('KeyM');press.delete('KeyP');press.delete('Escape')}
-  if(!paused){update(dt*((dead>0||busted>0)?.5:1));
+  if(!paused){update(dt*((dead>0||busted>0)?.5:1));checkSeaEdgeDeath();
     if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').hidden=true}
     if(bigT>0){bigT-=dt;if(bigT<=0)$('big').hidden=true}}
   else press.clear();
@@ -2011,7 +2084,8 @@ requestAnimationFrame(frame);
     if(c===player.car&&(keys.ShiftLeft||keys.ShiftRight)&&thr>0&&c.hp>0&&TYPES[c.t].mass<2){
       const fx=Math.cos(c.a),fy=Math.sin(c.a),v=Math.hypot(c.vx,c.vy),boost=Math.min(95,Math.max(0,260-v))*dt;
       c.vx+=fx*boost;c.vy+=fy*boost;c.nitro=Math.max(0,(c.nitro??100)-dt*24);
-    }else if(c===player.car)c.nitro=Math.min(100,(c.nitro??100)+dt*10);    if(c===player.car&&hb&&Math.hypot(c.vx,c.vy)>75){c.tireSmoke=(c.tireSmoke||0)+dt;if(c.tireSmoke>.07){c.tireSmoke=0;parts.push({x:c.x-Math.cos(c.a)*8,y:c.y-Math.sin(c.a)*8,z:1,vx:rnd(10,-10),vy:rnd(10,-10),vz:5,t:.35,c:'#d7d0c8',s:3})}}
+    }else if(c===player.car)c.nitro=Math.min(100,(c.nitro??100)+dt*10);
+    if(c===player.car&&hb&&Math.hypot(c.vx,c.vy)>75){c.tireSmoke=(c.tireSmoke||0)+dt;if(c.tireSmoke>.07){c.tireSmoke=0;parts.push({x:c.x-Math.cos(c.a)*8,y:c.y-Math.sin(c.a)*8,z:1,vx:rnd(10,-10),vy:rnd(10,-10),vz:5,t:.35,c:'#d7d0c8',s:3})}}
   };
 
   // HUD에 니트로 및 구역명 표시
