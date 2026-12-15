@@ -652,7 +652,7 @@ const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}
 const player={x:PLACE.home.x,y:PLACE.home.y,a:Math.PI/2,hp:100,car:null,fr:0,cd:0,ammo:36,gun:false,hurt:0,hunger:100,stamina:100,focus:100,weapon:'pistol'};
 const WEAPONS={pistol:{name:'권총',price:0,damage:20,rate:.24,range:230,ammo:36},smg:{name:'기관단총',price:650,damage:12,rate:.105,range:210,ammo:90},shotgun:{name:'산탄총',price:1250,damage:38,rate:.62,range:145,ammo:24},rifle:{name:'소총',price:2600,damage:26,rate:.17,range:340,ammo:60}};
 if(!save.ownedWeapons)save.ownedWeapons=['pistol'];
-let cars=[],peds=[],cops=[],bullets=[],parts=[],pickups=[],floats=[];
+let cars=[],wrecks=[],peds=[],cops=[],bullets=[],parts=[],pickups=[],floats=[];
 let heat=0,stars=0,hidden=0,clock=17.6,shake=0,paused=true,started=false,time=0,busted=0,dead=0,spawnT=0,sprayCd=0;
 const cam={x:0,y:0};
 let VW=400,VH=240,scale=2;
@@ -692,7 +692,7 @@ function joinRoad(c){
 function advance(c,dmap){c.from=c.to;c.to=c.next;c.next=chooseNext(c.from,c.to,dmap);c.path=[lanePoint(c.from,c.to,c.next,16)]}
 
 function initWorld(){
-  cars=[];peds=[];cops=[];bullets=[];parts=[];pickups=[];floats=[];room=null;flyers=[];fallen=[];debris=[];shells=[];guards=[];restoreProps();
+  cars=[];wrecks=[];peds=[];cops=[];bullets=[];parts=[];pickups=[];floats=[];room=null;flyers=[];fallen=[];debris=[];shells=[];guards=[];restoreProps();
   for(const p of parking){const t=p.t||rtype();cars.push(mkCar(t,p.x,p.y,p.a,pick(COLORS[t]),null))}
   for(let k=0;k<22;k++)spawnOnRoad(rtype(),'ai',null,150,1100);
   for(let k=0;k<60;k++)spawnPed(60,750);
@@ -1417,6 +1417,7 @@ function draw(){
       g.fillStyle=['#ff4f9a','#35d0c4','#ffb23e'][i%3];g.fillRect(px-5|0,py-1|0,10,9);g.fillStyle='#140f26';g.fillRect(px-3|0,py+1|0,6,3)}}]);
   for(const p of props)if(vis(p.x,p.y))list.push([p.y,()=>g.drawImage(p.img,Math.round(X(p.x))-p.ox,Math.round(Y(p.y))-p.oy)]);
   for(const l of lamps)if(vis(l.x,l.y))list.push([l.y,()=>g.drawImage(lampImg,Math.round(X(l.x))-4,Math.round(Y(l.y))-29)]);
+  for(const w of wrecks)if(vis(w.x,w.y))list.push([w.y-0.2,()=>drawWreck(w,X,Y)]);
   for(const k of cars)if(vis(k.x,k.y))list.push([k.y,()=>drawCar(k,X,Y)]);
   for(const p of peds)if(vis(p.x,p.y))list.push([p.fly?p.y+60:p.down?p.y-20:p.y,()=>{
     const x=X(p.x),y=Y(p.y);
@@ -1744,6 +1745,8 @@ function blast(x,y,R,pow,src,byPl,nop){
   if(byPl)crime(.5)}
 function explode(c){
   const i=cars.indexOf(c);if(i>=0)cars.splice(i,1);
+  wrecks.push({t:c.t,x:c.x,y:c.y,a:c.a,color:c.color,sig:c.sig||'000000000',roll:c.roll||0,mil:!!c.mil});
+  if(wrecks.length>180)wrecks.shift();
   const wasP=player.car===c;
   if(wasP){player.car=null;player.x=c.x;player.y=c.y;hurt(70)}
   blast(c.x,c.y,c.mil?78:64,c.mil?300:260,c,wasP||!!c.pl,wasP);
@@ -1774,6 +1777,18 @@ function updateCars(dt){
     for(const p of cops.concat(guards))if(!p.fly&&!(p.down>0)&&inBox(c,p,3)&&sp>55){knock(p,c,c===player.car,'car');if(p.guard)alertGuards()}
     if(!player.car&&c!==player.car&&inBox(c,player,3)&&sp>60&&player.hurt<=0){hurt(Math.min(40,sp*.18));const a=Math.atan2(player.y-c.y,player.x-c.x);player.x+=Math.cos(a)*14;player.y+=Math.sin(a)*14;pushOut(player,5)}}}
 /* ───── 그리기 ───── */
+function drawWreck(k,X,Y){
+  const T=TYPES[k.t],x=X(k.x),y=Y(k.y);
+  shadow(x+2,y+2,(Math.abs(Math.cos(k.a))*6+10)*T.L/14,(Math.abs(Math.sin(k.a))*5+6)*T.L/14);
+  const spr=carSprite(k.t,'#242323',k.a,false,k.sig==='000000000'?'':k.sig);
+  g.save();
+  if(k.roll){g.translate(x,y-T.H/2);g.rotate(k.roll);blit(spr,0,T.H/2)}else blit(spr,x,y);
+  g.restore();
+  g.save();g.translate(x,y);g.rotate(k.a);
+  g.globalAlpha=.72;g.fillStyle='#090909';g.fillRect(-T.L*.62,-T.W*.52,T.L*1.24,T.W*1.04);
+  g.globalAlpha=.9;g.fillStyle='#080808';g.fillRect(-T.L*.35,-T.W*.34,T.L*.7,T.W*.68);
+  g.restore();
+}
 function drawCar(k,X,Y){
   const T=TYPES[k.t],x=X(k.x),y=Y(k.y),z=k.z||0,s=clamp(1-z/90,.4,1);
   shadow(x+2,y+2,(Math.abs(Math.cos(k.a))*6+10)*T.L/14*s,(Math.abs(Math.sin(k.a))*5+6)*T.L/14*s);
