@@ -1863,7 +1863,7 @@ function updateCars(dt){
     resolvePair(a,b)}
   // 사람 치기: 움직이는 차량 주변의 사람만 검사해 모바일 프레임 급락 방지
   for(const c of cars){const sp=Math.hypot(c.vx,c.vy);if(sp<30||c.z>3)continue;
-    const T=TYPES[c.t],nearby=near(hashP,c.x,c.y,T.L+T.W+20);
+    const T=TYPES[c.t],nearby=peds.filter(p=>Math.abs(p.x-c.x)<T.L+T.W+20&&Math.abs(p.y-c.y)<T.L+T.W+20);
     for(const p of nearby)if(!p.down&&!p.fly&&inBox(c,p,3)){if(sp>55)knock(p,c,c===player.car,'car');else p.flee=2}
     for(const p of cops)if(!p.fly&&!(p.down>0)&&Math.abs(p.x-c.x)<T.L+T.W+12&&Math.abs(p.y-c.y)<T.L+T.W+12&&inBox(c,p,3)){if(sp>55)knock(p,c,c===player.car,'car')}
     for(const p of guards)if(!p.fly&&!(p.down>0)&&Math.abs(p.x-c.x)<T.L+T.W+12&&Math.abs(p.y-c.y)<T.L+T.W+12&&inBox(c,p,3)){if(sp>55){knock(p,c,c===player.car,'car');if(p.guard)alertGuards()}}
@@ -2031,7 +2031,7 @@ function frame(now){
       if(press.has('KeyP')||press.has('Escape')){if(!$('mapscr').hidden)toggleMap();else setPause(!paused)}
       press.delete('KeyM');press.delete('KeyP');press.delete('Escape')}
     if(!paused){try{update(dt*((dead>0||busted>0)?.5:1));checkSeaEdgeDeath()}
-      catch(e){console.error('[Chase & Crash update error]',e);const el=$('msg');if(el){el.textContent='게임 오류: '+String(e&&e.message||e).slice(0,90);el.hidden=false}msgT=8}
+      catch(e){console.error('[Chase & Crash update error]',e)}
       if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').hidden=true}
       if(bigT>0){bigT-=dt;if(bigT<=0)$('big').hidden=true}}
     else press.clear();
