@@ -111,7 +111,7 @@ const rgbC={};
 const rgb=h=>rgbC[h]||(rgbC[h]=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
 const shade=(h,f)=>'#'+rgb(h).map(v=>clamp(v*f|0,0,255).toString(16).padStart(2,'0')).join('');
 /* ───── 지도 ───── */
-const WW=2800,WH=2000,RW=34,SW=18,GH=WH*K|0;
+const WW=2800,WH=3200,RW=34,SW=18,GH=WH*K|0;
 const ground=mk(WW,GH),gg=ground.getContext('2d');
 const buildings=[],props=[],lamps=[],parking=[],peaks=[],terr=new Uint8Array(WW*GH);
 const GRASS=0,ROAD=1,WALK=2,SEA=3,SAND=4,RIVER=5,PAVE=6,DECK=7,FOREST=8;
@@ -143,7 +143,7 @@ const nodes=[],jid={},segs=[];
 const J=k=>nodes[jid[k]];
 const corner=(k,sx,sy)=>({x:J(k).x+44*sx,y:J(k).y+44*sy});
 const RIVERPTS=[[1930,-40],[1860,300],[1785,560],[1855,900],[1800,1300],[1875,1650],[1850,2050]];
-const shoreY=x=>{const w=1545+42*Math.sin(x/230)+22*Math.sin(x/88)+(x<380?(380-x)*.45:0),h=1475,f=clamp((x-2050)/150,0,1);return w*(1-f)+h*f};
+const shoreY=x=>{const w=1795+42*Math.sin(x/230)+22*Math.sin(x/88)+(x<380?(380-x)*.45:0),h=1725,f=clamp((x-2050)/150,0,1);return w*(1-f)+h*f};
 const forestY=x=>600+28*Math.sin(x/170)+14*Math.sin(x/53);
 const LAKE={x:945,y:1385,rx:105,ry:68};
 
