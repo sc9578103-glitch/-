@@ -143,7 +143,7 @@ const nodes=[],jid={},segs=[];
 const J=k=>nodes[jid[k]];
 const corner=(k,sx,sy)=>({x:J(k).x+44*sx,y:J(k).y+44*sy});
 const RIVERPTS=[[1930,-40],[1860,300],[1785,560],[1855,900],[1800,1300],[1875,1650],[1850,2050]];
-const shoreY=x=>{const w=1795+42*Math.sin(x/230)+22*Math.sin(x/88)+(x<380?(380-x)*.45:0),h=1725,f=clamp((x-2050)/150,0,1);return w*(1-f)+h*f};
+const shoreY=x=>{const w=1545+42*Math.sin(x/230)+22*Math.sin(x/88)+(x<380?(380-x)*.45:0),h=1475,f=clamp((x-2050)/150,0,1);return w*(1-f)+h*f};
 const forestY=x=>600+28*Math.sin(x/170)+14*Math.sin(x/53);
 const LAKE={x:945,y:1385,rx:105,ry:68};
 
@@ -1077,7 +1077,7 @@ function _o_updateCars(dt){
     for(const p of cops)if(dist(p,c)<13&&sp>55){p.hp=0;if(c===player.car)crime(1)}
     if(!player.car&&c!==player.car&&dist(player,c)<12&&sp>60&&player.hurt<=0){hurt(Math.min(40,sp*.18));const a=Math.atan2(player.y-c.y,player.x-c.x);player.x+=Math.cos(a)*14;player.y+=Math.sin(a)*14;pushOut(player,5)}}
 }
-function walk(o,a,sp,dt){o.a=a;o.x+=Math.cos(a)*sp*dt;o.y+=Math.sin(a)*sp*dt;o.fr+=dt*sp/9;pushOut(o,4)}
+function walk(o,a,sp,dt){const nx=o.x+Math.cos(a)*sp*dt,ny=o.y+Math.sin(a)*sp*dt;if(o!==player&&wet(nx,ny))return;o.a=a;o.x=nx;o.y=ny;o.fr+=dt*sp/9;pushOut(o,4)}
 function updatePlayer(dt){
   if(!room){player.cd-=dt;player.hurt-=dt;player.punch-=dt}
   if(press.has('KeyF')||press.has('KeyE')||press.has('Enter')){const act=findAction();if(act){act.run();if(room)return}}
@@ -1661,7 +1661,7 @@ function addZone(c,zi,amt){
   if(lv>=3&&row!==1&&col!==1&&!T.mil&&T.wu.length)addDebris({x:px,y:py,z:4,vx:rnd(100,-100)+c.vx*.5,vy:rnd(100,-100)+c.vy*.5,vz:rnd(120,60),rot:0,spin:rnd(10,-10),c:'#17132a',w:5,h:5,kind:'wheel',t:40});
   if(c===player.car){shake=Math.max(shake,3);noise(.12,.2)}}
 function damageCar(c,n,zone,col){
-  if(c.hp<=0||(godMode&&c===player.car))return;const T=TYPES[c.t],a=n/T.armor;
+  if(c.hp<=0)return;const T=TYPES[c.t],a=n/T.armor;
   if(zone===undefined)zone=(Math.random()*9)|0;
   addZone(c,zone,a*1.3*(col?1:.55));
   c.hp-=a;
