@@ -2019,17 +2019,22 @@ $('cheatButton').addEventListener('click',()=>{const code=$('cheatInput').value.
 let last=performance.now(),mt=0;
 function frame(now){
   const dt=Math.min(.033,(now-last)/1000);last=now;
-  if(started){
-    if(press.has('KeyM'))toggleMap();
-    if(press.has('KeyP')||press.has('Escape')){if(!$('mapscr').hidden)toggleMap();else setPause(!paused)}
-    press.delete('KeyM');press.delete('KeyP');press.delete('Escape')}
-  if(!paused){update(dt*((dead>0||busted>0)?.5:1));checkSeaEdgeDeath();
-    if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').hidden=true}
-    if(bigT>0){bigT-=dt;if(bigT<=0)$('big').hidden=true}}
-  else press.clear();
-  audioTick(dt);draw();hud();
-  mt-=dt;if(mt<=0){mt=.08;drawMini()}
-  requestAnimationFrame(frame)}
+  try{
+    if(started){
+      if(press.has('KeyM'))toggleMap();
+      if(press.has('KeyP')||press.has('Escape')){if(!$('mapscr').hidden)toggleMap();else setPause(!paused)}
+      press.delete('KeyM');press.delete('KeyP');press.delete('Escape')}
+    if(!paused){try{update(dt*((dead>0||busted>0)?.5:1));checkSeaEdgeDeath()}
+      catch(e){console.error('[Chase & Crash update error]',e);const el=$('msg');if(el){el.textContent='게임 오류: '+String(e&&e.message||e).slice(0,90);el.hidden=false}msgT=8}
+      if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').hidden=true}
+      if(bigT>0){bigT-=dt;if(bigT<=0)$('big').hidden=true}}
+    else press.clear();
+    try{audioTick(dt)}catch(e){console.error('[audio error]',e)}
+    try{draw();hud()}catch(e){console.error('[render error]',e)}
+    mt-=dt;if(mt<=0){mt=.08;try{drawMini()}catch(e){console.error('[minimap error]',e)}}
+  }catch(e){console.error('[frame error]',e)}
+  finally{requestAnimationFrame(frame)}
+}
 requestAnimationFrame(frame);
 /* ── CHASE & CRASH EXPANSION PACK ── */
 (()=>{
